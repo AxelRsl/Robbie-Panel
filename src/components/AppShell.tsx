@@ -18,9 +18,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!loading && !user && !isLoginPage) {
       router.replace("/login");
     }
-    if (!loading && user && isLoginPage) {
-      router.replace("/quality");
-    }
+    // Don't auto-redirect from login page - let the login page handle navigation
+    // This prevents redirect race conditions during Google sign-in validation
   }, [user, loading, isLoginPage, router]);
 
   // Loading state
