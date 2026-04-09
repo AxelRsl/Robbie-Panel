@@ -50,8 +50,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const email = result.user.email || "";
     
     if (!email.endsWith("@liddai.com")) {
-      // Sign out immediately - don't await to prevent race condition with redirect
-      firebaseSignOut(auth);
+      // Delete unauthorized user immediately to minimize quota impact
+      // Note: User still counts briefly, but is removed right away
+      try {
+        await result.user.delete();
+      } catch {
+        await firebaseSignOut(auth);
+      }
       throw { code: "auth/unauthorized-domain-email", message: "Solo correos @liddai.com están permitidos" };
     }
   };
