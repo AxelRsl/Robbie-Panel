@@ -1,0 +1,520 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { Bot, Save, RotateCcw, Volume2, Info, ChevronDown } from "lucide-react";
+import { useDocument } from "@/lib/useFirestore";
+import { Collections } from "@/lib/firestore";
+
+type ConversationStyle = "formal" | "natural" | "concise" | "friendly" | "professional";
+
+type PersonaConfig = {
+  // Basic Information
+  robotName: string;
+  robotIdentity: string;
+  enterpriseIntro: string;
+  additionalInfo: string;
+
+  // Behavior Settings
+  conversationStyles: ConversationStyle[];
+  transitionScriptEnabled: boolean;
+  followUpScriptEnabled: boolean;
+  queryClarificationEnabled: boolean;
+  taskReconfirmationEnabled: boolean;
+
+  // Legacy fields (kept for compatibility)
+  greeting: string;
+  farewell: string;
+  idleMessage: string;
+  personality: string;
+  language: string;
+  voiceId: string;
+  speakSpeed: number;
+  autoChatEnabled: boolean;
+  autoChatInterval: number;
+  promoteModeEnabled: boolean;
+};
+
+const defaultPersona: PersonaConfig = {
+  robotName: "Nova",
+  robotIdentity: "Un asistente de servicio al cliente amigable y conocedor que ayuda a los visitantes con informacion y orientacion.",
+  enterpriseIntro: "Somos una empresa dedicada a brindar la mejor experiencia al cliente. Nuestro equipo esta comprometido con la innovacion y la excelencia en el servicio.",
+  additionalInfo: "",
+  conversationStyles: ["natural", "friendly"],
+  transitionScriptEnabled: true,
+  followUpScriptEnabled: true,
+  queryClarificationEnabled: true,
+  taskReconfirmationEnabled: false,
+  greeting: "Hola! Soy Nova, tu asistente. En que puedo ayudarte hoy?",
+  farewell: "Gracias por visitarnos! Que tengas un excelente dia.",
+  idleMessage: "Necesitas ayuda? Acercate y preguntame lo que quieras.",
+  personality: "friendly",
+  language: "es-MX",
+  voiceId: "es-mx-x-efg-local",
+  speakSpeed: 1.0,
+  autoChatEnabled: true,
+  autoChatInterval: 30,
+  promoteModeEnabled: false,
+};
+
+const conversationStyleOptions: { value: ConversationStyle; label: string }[] = [
+  { value: "formal", label: "Formal" },
+  { value: "natural", label: "Natural" },
+  { value: "concise", label: "Conciso" },
+  { value: "friendly", label: "Amigable" },
+  { value: "professional", label: "Profesional" },
+];
+
+const languages = [
+  { value: "es-MX", label: "Espanol (Mexico)" },
+  { value: "es-ES", label: "Espanol (Espana)" },
+  { value: "en-US", label: "English (US)" },
+];
+
+const voices = [
+  { value: "es-mx-x-efg-local", label: "Ximena (Latam, Femenina)" },
+  { value: "es-mx-x-efb-local", label: "Tristan (Latam, Masculina)" },
+  { value: "es-es-x-eef-local", label: "Carmen (Espana, Femenina)" },
+  { value: "es-es-x-eeb-local", label: "Pablo (Espana, Masculina)" },
+];
+
+export default function PersonaPage() {
+  const { data: firestoreData, loading: fsLoading, save: fsSave } = useDocument<PersonaConfig>(Collections.PERSONA);
+  const [config, setConfig] = useState<PersonaConfig>(defaultPersona);
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [expandedSections, setExpandedSections] = useState({
+    basic: true,
+    behavior: true,
+    messages: false,
+    voice: false,
+  });
+
+  useEffect(() => {
+    if (firestoreData) {
+      setConfig((prev) => ({ ...prev, ...firestoreData }));
+    }
+  }, [firestoreData]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await fsSave(config);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (err) {
+      console.error("Failed to save persona:", err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleReset = () => setConfig(defaultPersona);
+
+  const update = <K extends keyof PersonaConfig>(key: K, value: PersonaConfig[K]) => {
+    setConfig((prev) => ({ ...prev, [key]: value }));
+    setSaved(false);
+  };
+
+  const toggleStyle = (style: ConversationStyle) => {
+    const current = config.conversationStyles || [];
+    const newStyles = current.includes(style)
+      ? current.filter((s) => s !== style)
+      : [...current, style];
+    update("conversationStyles", newStyles);
+  };
+
+  const toggleSection = (section: keyof typeof expandedSections) => {
+    setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
+  };
+
+  return (
+    <div className="max-w-4xl">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <Bot className="text-blue-600" size={24} />
+          <h1 className="text-xl font-semibold text-gray-800">Robot Persona</h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleReset}
+            className="flex items-center gap-1.5 px-4 py-2 border border-gray-300 text-gray-600 rounded-md text-sm hover:bg-gray-50 transition-colors"
+          >
+            <RotateCcw size={14} /> Reset
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-sm transition-colors ${
+              saved
+                ? "bg-green-600 text-white"
+                : "bg-blue-600 text-white hover:bg-blue-700"
+            }`}
+          >
+            <Save size={14} /> {saving ? "Saving..." : saved ? "Saved!" : "Save Changes"}
+          </button>
+        </div>
+      </div>
+
+      {/* Basic Information Section */}
+      <CollapsibleSection
+        title="Basic Information"
+        expanded={expandedSections.basic}
+        onToggle={() => toggleSection("basic")}
+      >
+        {/* Robot Name */}
+        <Field
+          label="Robot Name"
+          hint="This is the robot's public display name, recommended to be concise and memorable."
+          charCount={config.robotName.length}
+          maxChars={30}
+        >
+          <input
+            className="input-field"
+            value={config.robotName}
+            onChange={(e) => update("robotName", e.target.value.slice(0, 30))}
+            placeholder="Enter robot name"
+          />
+        </Field>
+
+        {/* Robot Identity */}
+        <Field
+          label="Robot Identity"
+          hint="A one-sentence description of what the robot does and what role it plays."
+          charCount={config.robotIdentity?.length || 0}
+          maxChars={2000}
+        >
+          <textarea
+            className="input-field"
+            rows={3}
+            value={config.robotIdentity || ""}
+            onChange={(e) => update("robotIdentity", e.target.value.slice(0, 2000))}
+            placeholder="Describe the robot's role and purpose..."
+          />
+        </Field>
+
+        {/* Enterprise Introduction */}
+        <Field
+          label="Service Enterprise Introduction"
+          hint="Objectively introduce information about the venue/enterprise that the robot serves. Used to answer 'Who are you / Tell me about yourselves'."
+          charCount={config.enterpriseIntro?.length || 0}
+          maxChars={900}
+        >
+          <textarea
+            className="input-field"
+            rows={4}
+            value={config.enterpriseIntro || ""}
+            onChange={(e) => update("enterpriseIntro", e.target.value.slice(0, 900))}
+            placeholder="Describe the company or venue the robot serves..."
+          />
+        </Field>
+
+        {/* Additional Information */}
+        <Field
+          label="Additional Information (Optional)"
+          hint="Important knowledge-based supplementary information that helps the robot provide better responses."
+          charCount={config.additionalInfo?.length || 0}
+          maxChars={8000}
+        >
+          <textarea
+            className="input-field"
+            rows={4}
+            value={config.additionalInfo || ""}
+            onChange={(e) => update("additionalInfo", e.target.value.slice(0, 8000))}
+            placeholder="Add any additional context or knowledge..."
+          />
+        </Field>
+
+        {/* Language */}
+        <Field label="Language">
+          <select
+            className="input-field"
+            value={config.language}
+            onChange={(e) => update("language", e.target.value)}
+          >
+            {languages.map((l) => (
+              <option key={l.value} value={l.value}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </CollapsibleSection>
+
+      {/* Behavior Settings Section */}
+      <CollapsibleSection
+        title="Behavior Settings"
+        expanded={expandedSections.behavior}
+        onToggle={() => toggleSection("behavior")}
+      >
+        {/* Conversation Style */}
+        <Field
+          label="Conversation Style"
+          hint="Select one or more styles that define how the robot communicates."
+        >
+          <div className="flex flex-wrap gap-2">
+            {conversationStyleOptions.map((style) => (
+              <button
+                key={style.value}
+                onClick={() => toggleStyle(style.value)}
+                className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                  config.conversationStyles?.includes(style.value)
+                    ? "bg-blue-600 text-white"
+                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                }`}
+              >
+                {style.label}
+              </button>
+            ))}
+          </div>
+        </Field>
+
+        {/* Toggles */}
+        <div className="space-y-1 mt-4">
+          <ToggleField
+            label="Transition Script"
+            description="Transition scripts will be played before executing certain skills to make communication more natural and smooth."
+            checked={config.transitionScriptEnabled ?? true}
+            onChange={(v) => update("transitionScriptEnabled", v)}
+          />
+
+          <ToggleField
+            label="Follow-up Script"
+            description="The robot can automatically add contextual recommendations to guide users to continue conversations."
+            checked={config.followUpScriptEnabled ?? true}
+            onChange={(v) => update("followUpScriptEnabled", v)}
+          />
+
+          <ToggleField
+            label="Query Clarification"
+            description="When user expressions are unclear or insufficient, the robot will ask appropriate questions to clarify."
+            checked={config.queryClarificationEnabled ?? true}
+            onChange={(v) => update("queryClarificationEnabled", v)}
+          />
+
+          <ToggleField
+            label="Task Reconfirmation for Interactive Tasks"
+            description="For tasks like dancing and tour guide, secondary confirmation will be required before execution."
+            checked={config.taskReconfirmationEnabled ?? false}
+            onChange={(v) => update("taskReconfirmationEnabled", v)}
+          />
+
+          <ToggleField
+            label="Auto Chat"
+            description="Robot speaks idle messages automatically to attract attention."
+            checked={config.autoChatEnabled}
+            onChange={(v) => update("autoChatEnabled", v)}
+          />
+
+          {config.autoChatEnabled && (
+            <div className="ml-6 mt-2">
+              <Field label={`Auto Chat Interval: ${config.autoChatInterval}s`}>
+                <input
+                  type="range"
+                  min="10"
+                  max="120"
+                  step="5"
+                  value={config.autoChatInterval}
+                  onChange={(e) => update("autoChatInterval", parseInt(e.target.value))}
+                  className="w-full accent-blue-600"
+                />
+                <div className="flex justify-between text-xs text-gray-400 mt-1">
+                  <span>10s</span>
+                  <span>60s</span>
+                  <span>120s</span>
+                </div>
+              </Field>
+            </div>
+          )}
+
+          <ToggleField
+            label="Promote Mode"
+            description="Actively approach and engage nearby people."
+            checked={config.promoteModeEnabled}
+            onChange={(v) => update("promoteModeEnabled", v)}
+          />
+        </div>
+      </CollapsibleSection>
+
+      {/* Messages Section (Collapsible) */}
+      <CollapsibleSection
+        title="Messages"
+        expanded={expandedSections.messages}
+        onToggle={() => toggleSection("messages")}
+      >
+        <Field label="Greeting (when person approaches)">
+          <textarea
+            className="input-field"
+            rows={2}
+            value={config.greeting}
+            onChange={(e) => update("greeting", e.target.value)}
+            placeholder="Hello! How can I help you today?"
+          />
+        </Field>
+        <Field label="Farewell (when person leaves)">
+          <textarea
+            className="input-field"
+            rows={2}
+            value={config.farewell}
+            onChange={(e) => update("farewell", e.target.value)}
+            placeholder="Thank you for visiting! Have a great day."
+          />
+        </Field>
+        <Field label="Idle Message (attract attention)">
+          <textarea
+            className="input-field"
+            rows={2}
+            value={config.idleMessage}
+            onChange={(e) => update("idleMessage", e.target.value)}
+            placeholder="Need help? Come closer and ask me anything."
+          />
+        </Field>
+      </CollapsibleSection>
+
+      {/* Voice Settings Section (Collapsible) */}
+      <CollapsibleSection
+        title="Voice Settings"
+        expanded={expandedSections.voice}
+        onToggle={() => toggleSection("voice")}
+      >
+        <Field label="Voice">
+          <div className="flex items-center gap-2">
+            <select
+              className="input-field flex-1"
+              value={config.voiceId}
+              onChange={(e) => update("voiceId", e.target.value)}
+            >
+              {voices.map((v) => (
+                <option key={v.value} value={v.value}>
+                  {v.label}
+                </option>
+              ))}
+            </select>
+            <button className="p-2 text-blue-600 hover:bg-blue-50 rounded transition-colors">
+              <Volume2 size={18} />
+            </button>
+          </div>
+        </Field>
+        <Field label={`Speed: ${config.speakSpeed.toFixed(1)}x`}>
+          <input
+            type="range"
+            min="0.5"
+            max="2.0"
+            step="0.1"
+            value={config.speakSpeed}
+            onChange={(e) => update("speakSpeed", parseFloat(e.target.value))}
+            className="w-full accent-blue-600"
+          />
+          <div className="flex justify-between text-xs text-gray-400 mt-1">
+            <span>0.5x</span>
+            <span>1.0x</span>
+            <span>2.0x</span>
+          </div>
+        </Field>
+      </CollapsibleSection>
+    </div>
+  );
+}
+
+// --- Components ---
+
+function CollapsibleSection({
+  title,
+  expanded,
+  onToggle,
+  children,
+}: {
+  title: string;
+  expanded: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-4 overflow-hidden">
+      <button
+        onClick={onToggle}
+        className="w-full flex items-center justify-between px-6 py-4 text-left hover:bg-gray-50 transition-colors"
+      >
+        <h2 className="text-base font-semibold text-gray-800">{title}</h2>
+        <ChevronDown
+          size={18}
+          className={`text-gray-400 transition-transform ${expanded ? "rotate-180" : ""}`}
+        />
+      </button>
+      {expanded && <div className="px-6 pb-6 space-y-4">{children}</div>}
+    </div>
+  );
+}
+
+function Field({
+  label,
+  hint,
+  charCount,
+  maxChars,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  charCount?: number;
+  maxChars?: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1.5">
+        <label className="text-sm font-medium text-gray-700">{label}</label>
+        {charCount !== undefined && maxChars !== undefined && (
+          <span className="text-xs text-gray-400">
+            {charCount}/{maxChars}
+          </span>
+        )}
+      </div>
+      {hint && (
+        <p className="text-xs text-gray-500 mb-2 flex items-start gap-1">
+          <Info size={12} className="mt-0.5 flex-shrink-0" />
+          {hint}
+        </p>
+      )}
+      {children}
+    </div>
+  );
+}
+
+function ToggleField({
+  label,
+  description,
+  checked,
+  onChange,
+}: {
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start justify-between py-3 border-b border-gray-100 last:border-0">
+      <div className="flex-1 pr-4">
+        <p className="text-sm font-medium text-gray-800">{label}</p>
+        <p className="text-xs text-gray-500 mt-0.5">{description}</p>
+      </div>
+      <Toggle checked={checked} onChange={onChange} />
+    </div>
+  );
+}
+
+function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button
+      onClick={() => onChange(!checked)}
+      className={`w-11 h-6 rounded-full relative transition-colors flex-shrink-0 ${
+        checked ? "bg-blue-600" : "bg-gray-300"
+      }`}
+    >
+      <span
+        className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${
+          checked ? "left-6" : "left-1"
+        }`}
+      />
+    </button>
+  );
+}

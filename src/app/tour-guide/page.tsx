@@ -1,0 +1,955 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import {
+  Map,
+  Plus,
+  Pencil,
+  Trash2,
+  Eye,
+  EyeOff,
+  ChevronRight,
+  ChevronLeft,
+  Upload,
+  Volume2,
+  MapPin,
+  Navigation,
+  Play,
+  Pause,
+  Settings,
+  Clock,
+  Image as ImageIcon,
+  FileText,
+  Check,
+  X,
+  GripVertical,
+  Copy,
+  MoreVertical,
+  Radio,
+  Mic,
+  MessageSquare,
+  Route,
+  Layers,
+  Target,
+} from "lucide-react";
+import { useCollection } from "@/lib/useFirestore";
+import { Collections, addDocument, updateDocument, deleteDocument } from "@/lib/firestore";
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+type RouteStop = {
+  id: string;
+  name: string;
+  mapPosition: string;
+  coordinates?: { x: number; y: number };
+  prologueText: string;
+  crossTalkEnabled: boolean;
+  crossTalkText: string;
+  broadcastContent: string;
+  dwellTime: number;
+  order: number;
+};
+
+type TourRoute = {
+  id: string;
+  name: string;
+  alias: string;
+  description: string;
+  imageUrl: string;
+  estimatedTime: number;
+  mapId: string;
+  mapName: string;
+  stops: RouteStop[];
+  soundSettings: {
+    backgroundMusic: boolean;
+    musicVolume: number;
+    voiceVolume: number;
+  };
+  explanationMode: "auto" | "manual" | "sensor";
+  published: boolean;
+  createdAt?: any;
+  updatedAt?: any;
+};
+
+type RobotMap = {
+  id: string;
+  name: string;
+  imageUrl?: string;
+  positions: { id: string; name: string; x: number; y: number }[];
+  createdAt?: any;
+};
+
+// Maps are loaded from Firebase robotMaps collection (synced from robot's local storage)
+
+// ─── Main Component ──────────────────────────────────────────────────────────
+
+export default function TourGuidePage() {
+  const { items: routes, loading } = useCollection<TourRoute>(Collections.TOUR_ROUTES);
+  const { items: robotMaps } = useCollection<RobotMap>(Collections.ROBOT_MAPS);
+
+  const [view, setView] = useState<"list" | "create" | "edit">("list");
+  const [currentRoute, setCurrentRoute] = useState<TourRoute | null>(null);
+  const [wizardStep, setWizardStep] = useState(1);
+  const [maps, setMaps] = useState<RobotMap[]>([]);
+
+  // Load maps from Firebase (synced from robot's local storage)
+  useEffect(() => {
+    setMaps(robotMaps);
+  }, [robotMaps]);
+
+  const publishedRoutes = routes.filter((r) => r.published);
+  const unpublishedRoutes = routes.filter((r) => !r.published);
+
+  const handleCreateNew = () => {
+    setCurrentRoute({
+      id: `route_${Date.now()}`,
+      name: "",
+      alias: "",
+      description: "",
+      imageUrl: "",
+      estimatedTime: 10,
+      mapId: "",
+      mapName: "",
+      stops: [],
+      soundSettings: {
+        backgroundMusic: false,
+        musicVolume: 50,
+        voiceVolume: 80,
+      },
+      explanationMode: "auto",
+      published: false,
+    });
+    setWizardStep(1);
+    setView("create");
+  };
+
+  const handleEdit = (route: TourRoute) => {
+    setCurrentRoute({ ...route });
+    setWizardStep(1);
+    setView("edit");
+  };
+
+  const handleDelete = async (id: string) => {
+    if (confirm("Are you sure you want to delete this route?")) {
+      await deleteDocument(`${Collections.TOUR_ROUTES}/${id}`);
+    }
+  };
+
+  const handleTogglePublish = async (route: TourRoute) => {
+    await updateDocument(`${Collections.TOUR_ROUTES}/${route.id}`, {
+      published: !route.published,
+    });
+  };
+
+  const handleSaveRoute = async () => {
+    if (!currentRoute) return;
+    const { id, ...data } = currentRoute;
+    await addDocument(Collections.TOUR_ROUTES, id, data);
+    setView("list");
+    setCurrentRoute(null);
+  };
+
+  // ─── List View ─────────────────────────────────────────────────────────────
+
+  if (view === "list") {
+    return (
+      <div className="max-w-6xl">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <Route className="text-blue-600" size={24} />
+            <h1 className="text-xl font-semibold text-gray-800">AOS Tour Guide</h1>
+            <span className="text-sm text-gray-500">{routes.length} routes</span>
+          </div>
+          <button
+            onClick={handleCreateNew}
+            className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition-colors"
+          >
+            <Plus size={16} /> Create Route
+          </button>
+        </div>
+
+        {/* Published Routes */}
+        <div className="mb-8">
+          <div className="flex items-center gap-2 mb-4">
+            <Eye size={18} className="text-green-600" />
+            <h2 className="text-lg font-medium text-gray-700">Published Routes</h2>
+            <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
+              {publishedRoutes.length}
+            </span>
+          </div>
+          {publishedRoutes.length === 0 ? (
+            <div className="bg-gray-50 border border-dashed border-gray-300 rounded-lg p-8 text-center text-gray-500">
+              No published routes yet. Create and publish a route to see it here.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {publishedRoutes.map((route) => (
+                <RouteCard
+                  key={route.id}
+                  route={route}
+                  onEdit={() => handleEdit(route)}
+                  onDelete={() => handleDelete(route.id)}
+                  onTogglePublish={() => handleTogglePublish(route)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Unpublished Routes */}
+        <div>
+          <div className="flex items-center gap-2 mb-4">
+            <EyeOff size={18} className="text-gray-400" />
+            <h2 className="text-lg font-medium text-gray-700">Unpublished Routes</h2>
+            <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+              {unpublishedRoutes.length}
+            </span>
+          </div>
+          {unpublishedRoutes.length === 0 ? (
+            <div className="bg-gray-50 border border-dashed border-gray-300 rounded-lg p-8 text-center text-gray-500">
+              No draft routes. Click "Create Route" to get started.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {unpublishedRoutes.map((route) => (
+                <RouteCard
+                  key={route.id}
+                  route={route}
+                  onEdit={() => handleEdit(route)}
+                  onDelete={() => handleDelete(route.id)}
+                  onTogglePublish={() => handleTogglePublish(route)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Map Tools Integration Note */}
+        <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <div className="flex items-start gap-3">
+            <Layers className="text-blue-600 mt-0.5" size={20} />
+            <div>
+              <h3 className="text-sm font-medium text-blue-800">Robot Map Integration</h3>
+              <p className="text-xs text-blue-600 mt-1">
+                Maps are synced from the robot's "Herramientas de Mapa" app. Make sure to create and
+                save maps on your robot first. The positions will automatically appear when creating routes.
+              </p>
+              <p className="text-xs text-blue-500 mt-2">
+                Available maps: {maps.map((m) => m.name).join(", ") || "None"}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ─── Create/Edit View (Wizard) ─────────────────────────────────────────────
+
+  return (
+    <div className="max-w-5xl">
+      {/* Wizard Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => {
+              setView("list");
+              setCurrentRoute(null);
+            }}
+            className="text-gray-500 hover:text-gray-700"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <h1 className="text-xl font-semibold text-gray-800">
+            {view === "create" ? "Create New Route" : `Edit: ${currentRoute?.name || "Route"}`}
+          </h1>
+        </div>
+      </div>
+
+      {/* Wizard Steps Indicator */}
+      <div className="flex items-center gap-4 mb-8">
+        {[
+          { step: 1, title: "Route Introduction", icon: FileText },
+          { step: 2, title: "Map & Explanation Points", icon: Map },
+          { step: 3, title: "Edit Route Content", icon: MessageSquare },
+        ].map(({ step, title, icon: Icon }) => (
+          <div
+            key={step}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg cursor-pointer transition-colors ${
+              wizardStep === step
+                ? "bg-blue-600 text-white"
+                : wizardStep > step
+                ? "bg-green-100 text-green-700"
+                : "bg-gray-100 text-gray-500"
+            }`}
+            onClick={() => setWizardStep(step)}
+          >
+            <Icon size={18} />
+            <span className="text-sm font-medium">
+              Step {step}: {title}
+            </span>
+            {wizardStep > step && <Check size={16} />}
+          </div>
+        ))}
+      </div>
+
+      {/* Wizard Content */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        {wizardStep === 1 && currentRoute && (
+          <Step1RouteIntroduction route={currentRoute} setRoute={setCurrentRoute} />
+        )}
+        {wizardStep === 2 && currentRoute && (
+          <Step2MapExplanationPoints
+            route={currentRoute}
+            setRoute={setCurrentRoute}
+            maps={maps}
+          />
+        )}
+        {wizardStep === 3 && currentRoute && (
+          <Step3EditRouteContent route={currentRoute} setRoute={setCurrentRoute} />
+        )}
+      </div>
+
+      {/* Wizard Navigation */}
+      <div className="flex items-center justify-between mt-6">
+        <button
+          onClick={() => setWizardStep(Math.max(1, wizardStep - 1))}
+          disabled={wizardStep === 1}
+          className="flex items-center gap-1 px-4 py-2 text-gray-600 bg-gray-100 rounded-md hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <ChevronLeft size={16} /> Previous
+        </button>
+        <div className="flex items-center gap-2">
+          {wizardStep < 3 ? (
+            <button
+              onClick={() => setWizardStep(Math.min(3, wizardStep + 1))}
+              className="flex items-center gap-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+            >
+              Next <ChevronRight size={16} />
+            </button>
+          ) : (
+            <button
+              onClick={handleSaveRoute}
+              className="flex items-center gap-1 px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
+            >
+              <Check size={16} /> Save Route
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Route Card Component ────────────────────────────────────────────────────
+
+function RouteCard({
+  route,
+  onEdit,
+  onDelete,
+  onTogglePublish,
+}: {
+  route: TourRoute;
+  onEdit: () => void;
+  onDelete: () => void;
+  onTogglePublish: () => void;
+}) {
+  return (
+    <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
+      {/* Image */}
+      <div className="h-32 bg-gradient-to-br from-blue-100 to-blue-200 relative">
+        {route.imageUrl ? (
+          <img src={route.imageUrl} alt={route.name} className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+            <Route size={40} className="text-blue-300" />
+          </div>
+        )}
+        <div className="absolute top-2 right-2 flex gap-1">
+          <span
+            className={`text-xs px-2 py-0.5 rounded ${
+              route.published ? "bg-green-500 text-white" : "bg-gray-500 text-white"
+            }`}
+          >
+            {route.published ? "Published" : "Draft"}
+          </span>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="p-4">
+        <h3 className="font-medium text-gray-800 truncate">{route.name || "Untitled Route"}</h3>
+        <p className="text-xs text-gray-500 mt-1 truncate">{route.alias || "No alias"}</p>
+
+        <div className="flex items-center gap-4 mt-3 text-xs text-gray-500">
+          <span className="flex items-center gap-1">
+            <Clock size={12} /> {route.estimatedTime} min
+          </span>
+          <span className="flex items-center gap-1">
+            <MapPin size={12} /> {route.stops.length} stops
+          </span>
+          <span className="flex items-center gap-1">
+            <Map size={12} /> {route.mapName || "No map"}
+          </span>
+        </div>
+
+        {/* Actions */}
+        <div className="flex items-center gap-2 mt-4 pt-3 border-t border-gray-100">
+          <button
+            onClick={onEdit}
+            className="flex items-center gap-1 px-3 py-1.5 text-xs text-blue-600 bg-blue-50 rounded hover:bg-blue-100"
+          >
+            <Pencil size={12} /> Edit
+          </button>
+          <button
+            onClick={onTogglePublish}
+            className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded ${
+              route.published
+                ? "text-orange-600 bg-orange-50 hover:bg-orange-100"
+                : "text-green-600 bg-green-50 hover:bg-green-100"
+            }`}
+          >
+            {route.published ? <EyeOff size={12} /> : <Eye size={12} />}
+            {route.published ? "Unpublish" : "Publish"}
+          </button>
+          <button
+            onClick={onDelete}
+            className="flex items-center gap-1 px-3 py-1.5 text-xs text-red-600 bg-red-50 rounded hover:bg-red-100 ml-auto"
+          >
+            <Trash2 size={12} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Step 1: Route Introduction ──────────────────────────────────────────────
+
+function Step1RouteIntroduction({
+  route,
+  setRoute,
+}: {
+  route: TourRoute;
+  setRoute: (r: TourRoute) => void;
+}) {
+  return (
+    <div className="space-y-6">
+      <h2 className="text-lg font-medium text-gray-800 flex items-center gap-2">
+        <FileText size={20} className="text-blue-600" />
+        Route Introduction
+      </h2>
+
+      <div className="grid grid-cols-2 gap-6">
+        {/* Left Column */}
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Route Name *</label>
+            <input
+              type="text"
+              value={route.name}
+              onChange={(e) => setRoute({ ...route, name: e.target.value })}
+              placeholder="e.g. GNC Store Tour"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Route Alias</label>
+            <input
+              type="text"
+              value={route.alias}
+              onChange={(e) => setRoute({ ...route, alias: e.target.value })}
+              placeholder="e.g. Main Store Tour"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Estimated Time (minutes)
+            </label>
+            <input
+              type="number"
+              value={route.estimatedTime}
+              onChange={(e) => setRoute({ ...route, estimatedTime: parseInt(e.target.value) || 0 })}
+              min={1}
+              max={120}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Introduction Text</label>
+            <textarea
+              value={route.description}
+              onChange={(e) => setRoute({ ...route, description: e.target.value })}
+              rows={4}
+              placeholder="Describe what this tour is about..."
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+        </div>
+
+        {/* Right Column */}
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Route Image</label>
+            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors cursor-pointer">
+              {route.imageUrl ? (
+                <div className="relative">
+                  <img
+                    src={route.imageUrl}
+                    alt="Route"
+                    className="max-h-40 mx-auto rounded-lg"
+                  />
+                  <button
+                    onClick={() => setRoute({ ...route, imageUrl: "" })}
+                    className="absolute top-0 right-0 p-1 bg-red-500 text-white rounded-full"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <Upload size={40} className="mx-auto text-gray-400 mb-2" />
+                  <p className="text-sm text-gray-500">Click to upload or drag and drop</p>
+                  <p className="text-xs text-gray-400 mt-1">PNG, JPG up to 5MB</p>
+                </>
+              )}
+            </div>
+            <input
+              type="text"
+              value={route.imageUrl}
+              onChange={(e) => setRoute({ ...route, imageUrl: e.target.value })}
+              placeholder="Or paste image URL..."
+              className="w-full px-3 py-2 border border-gray-300 rounded-md mt-2 text-sm"
+            />
+          </div>
+
+          {/* Sound Settings */}
+          <div className="bg-gray-50 rounded-lg p-4">
+            <h3 className="text-sm font-medium text-gray-700 mb-3 flex items-center gap-2">
+              <Volume2 size={16} /> Sound Settings
+            </h3>
+            <div className="space-y-3">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={route.soundSettings.backgroundMusic}
+                  onChange={(e) =>
+                    setRoute({
+                      ...route,
+                      soundSettings: { ...route.soundSettings, backgroundMusic: e.target.checked },
+                    })
+                  }
+                  className="rounded"
+                />
+                <span className="text-sm text-gray-600">Enable background music</span>
+              </label>
+              <div>
+                <label className="text-xs text-gray-500">Voice Volume: {route.soundSettings.voiceVolume}%</label>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={route.soundSettings.voiceVolume}
+                  onChange={(e) =>
+                    setRoute({
+                      ...route,
+                      soundSettings: { ...route.soundSettings, voiceVolume: parseInt(e.target.value) },
+                    })
+                  }
+                  className="w-full"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Step 2: Map & Explanation Points ────────────────────────────────────────
+
+function Step2MapExplanationPoints({
+  route,
+  setRoute,
+  maps,
+}: {
+  route: TourRoute;
+  setRoute: (r: TourRoute) => void;
+  maps: RobotMap[];
+}) {
+  const selectedMap = maps.find((m) => m.id === route.mapId);
+
+  const handleSelectMap = (mapId: string) => {
+    const map = maps.find((m) => m.id === mapId);
+    setRoute({
+      ...route,
+      mapId,
+      mapName: map?.name || "",
+      stops: [], // Reset stops when map changes
+    });
+  };
+
+  const handleAddPosition = (position: { id: string; name: string; x: number; y: number }) => {
+    const newStop: RouteStop = {
+      id: `stop_${Date.now()}`,
+      name: position.name,
+      mapPosition: position.id,
+      coordinates: { x: position.x, y: position.y },
+      prologueText: "",
+      crossTalkEnabled: false,
+      crossTalkText: "",
+      broadcastContent: `Welcome to ${position.name}`,
+      dwellTime: 10,
+      order: route.stops.length,
+    };
+    setRoute({ ...route, stops: [...route.stops, newStop] });
+  };
+
+  const handleRemoveStop = (stopId: string) => {
+    setRoute({
+      ...route,
+      stops: route.stops.filter((s) => s.id !== stopId),
+    });
+  };
+
+  const handleGenerateRoute = () => {
+    // Auto-generate route from all positions
+    if (!selectedMap) return;
+    const newStops: RouteStop[] = selectedMap.positions.map((pos, idx) => ({
+      id: `stop_${Date.now()}_${idx}`,
+      name: pos.name,
+      mapPosition: pos.id,
+      coordinates: { x: pos.x, y: pos.y },
+      prologueText: "",
+      crossTalkEnabled: false,
+      crossTalkText: "",
+      broadcastContent: `Welcome to ${pos.name}`,
+      dwellTime: 10,
+      order: idx,
+    }));
+    setRoute({ ...route, stops: newStops });
+  };
+
+  return (
+    <div className="space-y-6">
+      <h2 className="text-lg font-medium text-gray-800 flex items-center gap-2">
+        <Map size={20} className="text-blue-600" />
+        Map & Explanation Points
+      </h2>
+
+      <div className="grid grid-cols-2 gap-6">
+        {/* Left: Map Selection */}
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Select Map *</label>
+            <div className="space-y-2">
+              {maps.map((map) => (
+                <div
+                  key={map.id}
+                  onClick={() => handleSelectMap(map.id)}
+                  className={`p-4 border rounded-lg cursor-pointer transition-all ${
+                    route.mapId === map.id
+                      ? "border-blue-500 bg-blue-50"
+                      : "border-gray-200 hover:border-blue-300"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                      <Layers size={24} className="text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-gray-800">{map.name}</p>
+                      <p className="text-xs text-gray-500">{map.positions.length} positions available</p>
+                    </div>
+                    {route.mapId === map.id && <Check size={20} className="ml-auto text-blue-600" />}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Explanation Mode */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Explanation Mode</label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { value: "auto", label: "Auto", icon: Play, desc: "Robot explains automatically" },
+                { value: "manual", label: "Manual", icon: Mic, desc: "Triggered by voice command" },
+                { value: "sensor", label: "Sensor", icon: Radio, desc: "Triggered by proximity" },
+              ].map(({ value, label, icon: Icon, desc }) => (
+                <div
+                  key={value}
+                  onClick={() => setRoute({ ...route, explanationMode: value as any })}
+                  className={`p-3 border rounded-lg cursor-pointer text-center transition-all ${
+                    route.explanationMode === value
+                      ? "border-blue-500 bg-blue-50"
+                      : "border-gray-200 hover:border-blue-300"
+                  }`}
+                >
+                  <Icon size={20} className="mx-auto mb-1 text-blue-600" />
+                  <p className="text-sm font-medium">{label}</p>
+                  <p className="text-xs text-gray-500">{desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Available Positions & Route */}
+        <div className="space-y-4">
+          {selectedMap && (
+            <>
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-gray-700">Available Positions</label>
+                <button
+                  onClick={handleGenerateRoute}
+                  className="text-xs text-blue-600 hover:underline flex items-center gap-1"
+                >
+                  <Navigation size={12} /> Generate Full Route
+                </button>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-3 max-h-40 overflow-y-auto">
+                {selectedMap.positions.map((pos) => {
+                  const isAdded = route.stops.some((s) => s.mapPosition === pos.id);
+                  return (
+                    <div
+                      key={pos.id}
+                      className={`flex items-center justify-between p-2 rounded ${
+                        isAdded ? "bg-green-50" : "hover:bg-gray-100"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Target size={14} className="text-gray-400" />
+                        <span className="text-sm">{pos.name}</span>
+                      </div>
+                      {isAdded ? (
+                        <Check size={14} className="text-green-600" />
+                      ) : (
+                        <button
+                          onClick={() => handleAddPosition(pos)}
+                          className="text-xs text-blue-600 hover:underline"
+                        >
+                          Add
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          {/* Route Preview */}
+          <div>
+            <label className="text-sm font-medium text-gray-700 mb-2 block">
+              Route Stops ({route.stops.length})
+            </label>
+            <div className="bg-white border border-gray-200 rounded-lg p-3 min-h-32">
+              {route.stops.length === 0 ? (
+                <p className="text-sm text-gray-400 text-center py-8">
+                  Select positions from the map to build your route
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {route.stops.map((stop, idx) => (
+                    <div
+                      key={stop.id}
+                      className="flex items-center gap-2 p-2 bg-blue-50 rounded-lg"
+                    >
+                      <div className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">
+                        {idx + 1}
+                      </div>
+                      <span className="text-sm flex-1">{stop.name}</span>
+                      <button
+                        onClick={() => handleRemoveStop(stop.id)}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Step 3: Edit Route Content ──────────────────────────────────────────────
+
+function Step3EditRouteContent({
+  route,
+  setRoute,
+}: {
+  route: TourRoute;
+  setRoute: (r: TourRoute) => void;
+}) {
+  const [selectedStop, setSelectedStop] = useState<string | null>(
+    route.stops.length > 0 ? route.stops[0].id : null
+  );
+
+  const currentStop = route.stops.find((s) => s.id === selectedStop);
+
+  const handleUpdateStop = (updates: Partial<RouteStop>) => {
+    if (!selectedStop) return;
+    setRoute({
+      ...route,
+      stops: route.stops.map((s) =>
+        s.id === selectedStop ? { ...s, ...updates } : s
+      ),
+    });
+  };
+
+  if (route.stops.length === 0) {
+    return (
+      <div className="text-center py-12">
+        <MapPin size={48} className="mx-auto text-gray-300 mb-4" />
+        <h3 className="text-lg font-medium text-gray-600">No Stops Added</h3>
+        <p className="text-sm text-gray-400 mt-2">
+          Go back to Step 2 and add positions to your route
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <h2 className="text-lg font-medium text-gray-800 flex items-center gap-2">
+        <MessageSquare size={20} className="text-blue-600" />
+        Edit Route Content
+      </h2>
+
+      <div className="grid grid-cols-3 gap-6">
+        {/* Left: Stop List */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-gray-700">Route Stops</label>
+          <div className="bg-gray-50 rounded-lg p-2 space-y-1">
+            {route.stops.map((stop, idx) => (
+              <div
+                key={stop.id}
+                onClick={() => setSelectedStop(stop.id)}
+                className={`flex items-center gap-2 p-3 rounded-lg cursor-pointer transition-all ${
+                  selectedStop === stop.id
+                    ? "bg-blue-600 text-white"
+                    : "bg-white hover:bg-blue-50"
+                }`}
+              >
+                <div
+                  className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                    selectedStop === stop.id ? "bg-white text-blue-600" : "bg-blue-100 text-blue-600"
+                  }`}
+                >
+                  {idx + 1}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{stop.name}</p>
+                  <p
+                    className={`text-xs truncate ${
+                      selectedStop === stop.id ? "text-blue-100" : "text-gray-500"
+                    }`}
+                  >
+                    {stop.broadcastContent || "No content"}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right: Stop Content Editor */}
+        <div className="col-span-2 space-y-4">
+          {currentStop && (
+            <>
+              <div className="flex items-center gap-2 pb-3 border-b border-gray-200">
+                <MapPin size={18} className="text-blue-600" />
+                <h3 className="font-medium text-gray-800">{currentStop.name}</h3>
+                <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">
+                  {currentStop.mapPosition}
+                </span>
+              </div>
+
+              {/* Prologue */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Prologue Text (said before arriving)
+                </label>
+                <textarea
+                  value={currentStop.prologueText}
+                  onChange={(e) => handleUpdateStop({ prologueText: e.target.value })}
+                  rows={2}
+                  placeholder="e.g. We're heading to the protein section..."
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+                />
+              </div>
+
+              {/* Broadcast Content */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Broadcast Content (main explanation) *
+                </label>
+                <textarea
+                  value={currentStop.broadcastContent}
+                  onChange={(e) => handleUpdateStop({ broadcastContent: e.target.value })}
+                  rows={4}
+                  placeholder="e.g. Welcome to our protein section. Here you'll find..."
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+                />
+              </div>
+
+              {/* Cross Talk */}
+              <div className="bg-gray-50 rounded-lg p-4">
+                <label className="flex items-center gap-2 mb-3">
+                  <input
+                    type="checkbox"
+                    checked={currentStop.crossTalkEnabled}
+                    onChange={(e) => handleUpdateStop({ crossTalkEnabled: e.target.checked })}
+                    className="rounded"
+                  />
+                  <span className="text-sm font-medium text-gray-700">Enable Cross Talk (Q&A interaction)</span>
+                </label>
+                {currentStop.crossTalkEnabled && (
+                  <textarea
+                    value={currentStop.crossTalkText}
+                    onChange={(e) => handleUpdateStop({ crossTalkText: e.target.value })}
+                    rows={2}
+                    placeholder="e.g. Do you have any questions about our products?"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+                  />
+                )}
+              </div>
+
+              {/* Dwell Time */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Dwell Time (seconds): {currentStop.dwellTime}s
+                </label>
+                <input
+                  type="range"
+                  min={5}
+                  max={120}
+                  value={currentStop.dwellTime}
+                  onChange={(e) => handleUpdateStop({ dwellTime: parseInt(e.target.value) })}
+                  className="w-full"
+                />
+                <div className="flex justify-between text-xs text-gray-400">
+                  <span>5s</span>
+                  <span>60s</span>
+                  <span>120s</span>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

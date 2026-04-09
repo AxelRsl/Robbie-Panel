@@ -1,0 +1,105 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/AuthContext";
+import { Bot, Loader2 } from "lucide-react";
+
+export default function LoginPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const { signIn } = useAuth();
+  const router = useRouter();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      await signIn(email, password);
+      router.push("/quality");
+    } catch (err: any) {
+      if (err?.code === "auth/invalid-credential") {
+        setError("Email o contraseña incorrectos");
+      } else if (err?.code === "auth/too-many-requests") {
+        setError("Demasiados intentos. Intenta más tarde.");
+      } else {
+        setError("Error al iniciar sesión. Verifica tus datos.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-blue-700 flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        {/* Logo */}
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-white/10 backdrop-blur rounded-2xl mb-4">
+            <Bot size={32} className="text-white" />
+          </div>
+          <h1 className="text-2xl font-bold text-white">LIDDAI Panel</h1>
+          <p className="text-blue-200 text-sm mt-1">Robot Management System</p>
+        </div>
+
+        {/* Login Form */}
+        <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-2xl p-8">
+          <h2 className="text-lg font-semibold text-gray-800 mb-6">Iniciar Sesión</h2>
+
+          {error && (
+            <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-600">
+              {error}
+            </div>
+          )}
+
+          <div className="space-y-4">
+            <div>
+              <label className="text-xs font-medium text-gray-500 mb-1.5 block">Email</label>
+              <input
+                type="email"
+                className="input-field"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="tu@liddai.com"
+                required
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-gray-500 mb-1.5 block">Contraseña</label>
+              <input
+                type="password"
+                className="input-field"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full mt-6 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+          >
+            {loading ? (
+              <>
+                <Loader2 size={16} className="animate-spin" />
+                Ingresando...
+              </>
+            ) : (
+              "Ingresar"
+            )}
+          </button>
+        </form>
+
+        <p className="text-center text-blue-300 text-xs mt-6">
+          &copy; 2026 LIDDAI — Robot Management Panel
+        </p>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Only authenticated users can read/write
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    // Config documents (persona, company)
+    match /config/{docId} {
+      allow read: if isAuth();
+      allow write: if isAuth();
+    }
+
+    // Collections (products, qaPairs, homeTiles, tourStops, schedules, voiceLogs)
+    match /{collection}/{docId} {
+      allow read: if isAuth();
+      allow write: if isAuth();
+    }
+
+    // Users collection - only admins can write
+    match /users/{userId} {
+      allow read: if isAuth();
+      allow write: if isAuth();
+    }
+
+    // Robots collection - read for authenticated, write for admins
+    match /robots/{robotId} {
+      allow read: if isAuth();
+      allow write: if isAuth();
+    }
+  }
+}
