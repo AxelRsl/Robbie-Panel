@@ -89,42 +89,42 @@ export default function SchedulePage() {
     <div className="max-w-4xl">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <CalendarClock className="text-blue-600" size={24} />
-          <h1 className="text-xl font-semibold text-gray-800">Schedule Management</h1>
-          <span className="text-sm text-gray-500">{tasks.length} tasks</span>
+          <CalendarClock className="text-pink-600" size={24} />
+          <h1 className="text-xl font-semibold text-slate-800">Schedule Management</h1>
+          <span className="text-sm text-slate-500">{tasks.length} tasks</span>
         </div>
-        <button onClick={handleAdd} className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition-colors">
+        <button onClick={handleAdd} className="flex items-center gap-1.5 px-4 py-2 bg-pink-600 text-white rounded-md text-sm hover:bg-pink-700 transition-colors">
           <Plus size={16} /> Add Task
         </button>
       </div>
 
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-100">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 divide-y divide-slate-100">
         {tasks.map((task) => (
-          <div key={task.id} className={`${editing === task.id ? "bg-blue-50" : ""} ${!task.enabled && editing !== task.id ? "opacity-50" : ""}`}>
+          <div key={task.id} className={`${editing === task.id ? "bg-pink-50" : ""} ${!task.enabled && editing !== task.id ? "opacity-50" : ""}`}>
             {editing === task.id && editForm ? (
               <div className="p-5 space-y-4">
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="text-xs font-medium text-gray-500 mb-1 block">Task Name</label>
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">Task Name</label>
                     <input className="input-field" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="Task name..." />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-gray-500 mb-1 block">Action</label>
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">Action</label>
                     <select className="input-field" value={editForm.action} onChange={(e) => setEditForm({ ...editForm, action: e.target.value })}>
                       {actions.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-gray-500 mb-1 block">Time</label>
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">Time</label>
                     <input type="time" className="input-field" value={editForm.time} onChange={(e) => setEditForm({ ...editForm, time: e.target.value })} />
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-500 mb-2 block">Days</label>
+                  <label className="text-xs font-medium text-slate-500 mb-2 block">Days</label>
                   <div className="flex gap-2">
                     {dayValues.map((d, i) => (
                       <button key={d} onClick={() => toggleDay(d)}
-                        className={`w-10 h-10 rounded-lg text-xs font-medium transition-colors ${editForm.days.includes(d) ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-500 hover:bg-gray-200"}`}>
+                        className={`w-10 h-10 rounded-lg text-xs font-medium transition-colors ${editForm.days.includes(d) ? "bg-pink-600 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}>
                         {dayLabels[i]}
                       </button>
                     ))}
@@ -132,28 +132,28 @@ export default function SchedulePage() {
                 </div>
                 <div className="flex justify-end gap-2">
                   <button onClick={handleSave} className="px-3 py-1.5 bg-green-600 text-white text-sm rounded hover:bg-green-700 flex items-center gap-1"><Check size={14} /> Save</button>
-                  <button onClick={() => { setEditing(null); setEditForm(null); }} className="px-3 py-1.5 bg-gray-200 text-gray-600 text-sm rounded hover:bg-gray-300 flex items-center gap-1"><X size={14} /> Cancel</button>
+                  <button onClick={() => { setEditing(null); setEditForm(null); }} className="px-3 py-1.5 bg-slate-200 text-slate-600 text-sm rounded hover:bg-slate-300 flex items-center gap-1"><X size={14} /> Cancel</button>
                 </div>
               </div>
             ) : (
               <div className="flex items-center gap-4 px-5 py-4">
                 <button onClick={() => toggleEnabled(task.id)} className="flex-shrink-0">
-                  {task.enabled ? <ToggleRight size={24} className="text-blue-600" /> : <ToggleLeft size={24} className="text-gray-400" />}
+                  {task.enabled ? <ToggleRight size={24} className="text-pink-600" /> : <ToggleLeft size={24} className="text-slate-400" />}
                 </button>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <Clock size={16} className="text-gray-400" />
-                  <span className="text-sm font-mono font-bold text-gray-800 w-12">{task.time}</span>
+                  <Clock size={16} className="text-slate-400" />
+                  <span className="text-sm font-mono font-bold text-slate-800 w-12">{task.time}</span>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-800 truncate">{task.name || <span className="italic text-gray-400">Unnamed task</span>}</p>
+                  <p className="text-sm font-medium text-slate-800 truncate">{task.name || <span className="italic text-slate-400">Unnamed task</span>}</p>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded">{actions.find((a) => a.value === task.action)?.label || task.action}</span>
-                    <span className="text-xs text-gray-400">{task.days.map((d) => dayLabels[dayValues.indexOf(d)]).join(", ")}</span>
+                    <span className="text-xs bg-pink-50 text-pink-600 px-2 py-0.5 rounded">{actions.find((a) => a.value === task.action)?.label || task.action}</span>
+                    <span className="text-xs text-slate-400">{task.days.map((d) => dayLabels[dayValues.indexOf(d)]).join(", ")}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
-                  <button onClick={() => handleEdit(task)} className="p-1.5 text-gray-400 hover:text-blue-600 rounded"><Pencil size={14} /></button>
-                  <button onClick={() => handleDelete(task.id)} className="p-1.5 text-gray-400 hover:text-red-600 rounded"><Trash2 size={14} /></button>
+                  <button onClick={() => handleEdit(task)} className="p-1.5 text-slate-400 hover:text-pink-600 rounded"><Pencil size={14} /></button>
+                  <button onClick={() => handleDelete(task.id)} className="p-1.5 text-slate-400 hover:text-red-600 rounded"><Trash2 size={14} /></button>
                 </div>
               </div>
             )}

@@ -130,11 +130,11 @@ export function Sidebar() {
   const isActive = (href?: string) => href && pathname === href;
 
   return (
-    <aside className="w-56 bg-[#2962ff] text-white flex flex-col h-screen overflow-hidden">
+    <aside className="w-56 bg-gradient-to-b from-[#FDE7F7] via-[#F9D4F4] to-[#F3BFEF] text-[#4C1F54] flex flex-col h-screen overflow-hidden border-r border-white/60 shadow-xl">
       {/* Logo */}
-      <div className="px-4 py-4 border-b border-white/20">
-        <h1 className="text-lg font-bold tracking-wide">LIDDAI</h1>
-        <p className="text-xs text-white/70">Robot Platform</p>
+      <div className="px-4 py-5 border-b border-white/60">
+        <h1 className="text-lg font-semibold tracking-wide">Ikal Robotics</h1>
+        <p className="text-xs text-[#5E2751]/70">Robot Platform</p>
       </div>
 
       {/* Menu */}
@@ -147,8 +147,10 @@ export function Sidebar() {
               <div key={item.label}>
                 <button
                   onClick={() => toggleExpand(item.label)}
-                  className={`w-full flex items-center gap-2 px-4 py-2.5 hover:bg-white/10 transition-colors ${
-                    childActive ? "bg-white/15" : ""
+                  className={`w-full flex items-center gap-2 px-4 py-2.5 rounded-lg transition-colors ${
+                    childActive
+                      ? "bg-white/80 text-[#C3197F] shadow-inner"
+                      : "text-[#5E2751]/80 hover:bg-white/60"
                   }`}
                 >
                   {item.icon}
@@ -165,13 +167,13 @@ export function Sidebar() {
                       <Link
                         key={child.href}
                         href={child.href}
-                        className={`flex items-center gap-2 px-4 py-2 text-xs hover:bg-white/10 transition-colors ${
+                        className={`flex items-center gap-2 px-4 py-2 text-xs rounded-lg transition-colors ${
                           pathname === child.href
-                            ? "bg-white/20 font-semibold"
-                            : "text-white/80"
+                            ? "bg-white text-[#C3197F] font-semibold shadow-inner"
+                            : "text-[#5E2751]/70 hover:bg-white/60"
                         }`}
                       >
-                        <span className="w-1 h-1 rounded-full bg-white/60" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#E11D74]" />
                         {child.label}
                       </Link>
                     ))}
@@ -185,8 +187,10 @@ export function Sidebar() {
             <Link
               key={item.label}
               href={item.href!}
-              className={`flex items-center gap-2 px-4 py-2.5 hover:bg-white/10 transition-colors ${
-                isActive(item.href) ? "bg-white/20 font-semibold" : ""
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg transition-colors relative ${
+                isActive(item.href)
+                  ? "bg-white text-[#C3197F] font-semibold shadow-inner before:absolute before:left-1 before:top-1 before:bottom-1 before:w-[3px] before:bg-[#E11D74] before:rounded-full"
+                  : "text-[#5E2751]/80 hover:bg-white/60"
               }`}
             >
               {item.icon}

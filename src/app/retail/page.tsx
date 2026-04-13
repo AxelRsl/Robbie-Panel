@@ -214,15 +214,15 @@ export default function RetailPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <ShoppingCart className="text-blue-600" size={24} />
-          <h1 className="text-xl font-semibold text-gray-800">Retail Mode</h1>
-          <span className="text-sm text-gray-500">
+          <ShoppingCart className="text-pink-600" size={24} />
+          <h1 className="text-xl font-semibold text-slate-800">Retail Mode</h1>
+          <span className="text-sm text-slate-500">
             {products.length} products
           </span>
         </div>
         <div className="flex items-center gap-2">
           <label className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-sm cursor-pointer transition-colors ${
-            importing ? 'bg-gray-400 text-white' : 'bg-green-600 text-white hover:bg-green-700'
+            importing ? 'bg-slate-400 text-white' : 'bg-green-600 text-white hover:bg-green-700'
           }`}>
             {importing ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
             {importing ? 'Importing...' : 'Import CSV'}
@@ -230,7 +230,7 @@ export default function RetailPage() {
           </label>
           <button
             onClick={handleAdd}
-            className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 bg-pink-600 text-white rounded-md text-sm hover:bg-pink-700 transition-colors"
           >
             <Plus size={16} />
             Add Product
@@ -239,15 +239,15 @@ export default function RetailPage() {
       </div>
 
       {/* Search + Filters */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-4">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4">
         <div className="flex items-center gap-4">
           <div className="flex-1 relative">
             <Search
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             />
             <input
-              className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
               placeholder="Search products..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -260,8 +260,8 @@ export default function RetailPage() {
                 onClick={() => setActiveCategory(cat)}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                   activeCategory === cat
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    ? "bg-pink-600 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
                 {cat}
@@ -276,20 +276,20 @@ export default function RetailPage() {
         {filtered.map((product) => (
           <div
             key={product.id}
-            className={`bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden ${
+            className={`bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden ${
               !product.inStock ? "opacity-60" : ""
             }`}
           >
             {/* Image placeholder */}
-            <div className="h-36 bg-gradient-to-br from-gray-100 to-gray-50 flex items-center justify-center relative">
-              <ImageIcon size={40} className="text-gray-300" />
+            <div className="h-36 bg-gradient-to-br from-slate-100 to-slate-50 flex items-center justify-center relative">
+              <ImageIcon size={40} className="text-slate-300" />
               {product.discount > 0 && (
                 <span className="absolute top-2 right-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded">
                   -{product.discount}%
                 </span>
               )}
               {!product.inStock && (
-                <span className="absolute top-2 left-2 bg-gray-600 text-white text-xs px-2 py-0.5 rounded">
+                <span className="absolute top-2 left-2 bg-slate-600 text-white text-xs px-2 py-0.5 rounded">
                   Sin stock
                 </span>
               )}
@@ -299,7 +299,7 @@ export default function RetailPage() {
             {editing === product.id && editForm ? (
               <div className="p-4 space-y-2">
                 <input
-                  className="w-full border border-gray-300 rounded px-2 py-1 text-sm"
+                  className="w-full border border-slate-300 rounded px-2 py-1 text-sm"
                   value={editForm.name}
                   onChange={(e) =>
                     setEditForm({ ...editForm, name: e.target.value })
@@ -308,7 +308,7 @@ export default function RetailPage() {
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <select
-                    className="border border-gray-300 rounded px-2 py-1 text-sm"
+                    className="border border-slate-300 rounded px-2 py-1 text-sm"
                     value={editForm.category}
                     onChange={(e) =>
                       setEditForm({ ...editForm, category: e.target.value })
@@ -323,7 +323,7 @@ export default function RetailPage() {
                       ))}
                   </select>
                   <input
-                    className="border border-gray-300 rounded px-2 py-1 text-sm"
+                    className="border border-slate-300 rounded px-2 py-1 text-sm"
                     type="number"
                     value={editForm.price}
                     onChange={(e) =>
@@ -337,7 +337,7 @@ export default function RetailPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <input
-                    className="border border-gray-300 rounded px-2 py-1 text-sm"
+                    className="border border-slate-300 rounded px-2 py-1 text-sm"
                     type="number"
                     value={editForm.discount}
                     onChange={(e) =>
@@ -363,7 +363,7 @@ export default function RetailPage() {
                   </label>
                 </div>
                 <textarea
-                  className="w-full border border-gray-300 rounded px-2 py-1 text-sm"
+                  className="w-full border border-slate-300 rounded px-2 py-1 text-sm"
                   rows={2}
                   value={editForm.description}
                   onChange={(e) =>
@@ -386,7 +386,7 @@ export default function RetailPage() {
                       setEditing(null);
                       setEditForm(null);
                     }}
-                    className="p-1.5 text-gray-400 hover:bg-gray-100 rounded"
+                    className="p-1.5 text-slate-400 hover:bg-slate-100 rounded"
                   >
                     <X size={16} />
                   </button>
@@ -395,30 +395,30 @@ export default function RetailPage() {
             ) : (
               <div className="p-4">
                 <div className="flex items-start justify-between mb-1">
-                  <h3 className="text-sm font-semibold text-gray-800 leading-snug">
+                  <h3 className="text-sm font-semibold text-slate-800 leading-snug">
                     {product.name}
                   </h3>
                   <div className="flex items-center gap-1 ml-2 flex-shrink-0">
                     <button
                       onClick={() => handleEdit(product)}
-                      className="p-1 text-gray-400 hover:text-blue-600 rounded"
+                      className="p-1 text-slate-400 hover:text-pink-600 rounded"
                     >
                       <Pencil size={14} />
                     </button>
                     <button
                       onClick={() => handleDelete(product.id)}
-                      className="p-1 text-gray-400 hover:text-red-600 rounded"
+                      className="p-1 text-slate-400 hover:text-red-600 rounded"
                     >
                       <Trash2 size={14} />
                     </button>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded">
+                  <span className="text-xs bg-pink-50 text-pink-600 px-2 py-0.5 rounded">
                     {product.category}
                   </span>
                 </div>
-                <p className="text-xs text-gray-500 mb-3 line-clamp-2">
+                <p className="text-xs text-slate-500 mb-3 line-clamp-2">
                   {product.description}
                 </p>
                 <div className="flex items-center gap-2">
@@ -431,12 +431,12 @@ export default function RetailPage() {
                           product.price * (1 - product.discount / 100)
                         )}
                       </span>
-                      <span className="text-xs text-gray-400 line-through">
+                      <span className="text-xs text-slate-400 line-through">
                         ${product.price}
                       </span>
                     </>
                   ) : (
-                    <span className="text-sm font-bold text-gray-800">
+                    <span className="text-sm font-bold text-slate-800">
                       ${product.price}
                     </span>
                   )}

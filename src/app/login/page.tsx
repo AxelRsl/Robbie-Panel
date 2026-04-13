@@ -69,7 +69,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-blue-700 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-pink-950 to-pink-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
@@ -77,12 +77,12 @@ export default function LoginPage() {
             <Bot size={32} className="text-white" />
           </div>
           <h1 className="text-2xl font-bold text-white">LIDDAI Panel</h1>
-          <p className="text-blue-200 text-sm mt-1">Robot Management System</p>
+          <p className="text-pink-200 text-sm mt-1">Robot Management System</p>
         </div>
 
         {/* Login Form */}
-        <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-2xl p-8">
-          <h2 className="text-lg font-semibold text-gray-800 mb-6">Iniciar Sesión</h2>
+        <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-2xl p-8">
+          <h2 className="text-lg font-semibold text-slate-800 mb-6">Iniciar Sesión</h2>
 
           {error && (
             <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-600">
@@ -92,7 +92,7 @@ export default function LoginPage() {
 
           <div className="space-y-4">
             <div>
-              <label className="text-xs font-medium text-gray-500 mb-1.5 block">Email</label>
+              <label className="text-xs font-medium text-slate-500 mb-1.5 block">Email</label>
               <input
                 type="email"
                 className="input-field"
@@ -103,7 +103,7 @@ export default function LoginPage() {
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-gray-500 mb-1.5 block">Contraseña</label>
+              <label className="text-xs font-medium text-slate-500 mb-1.5 block">Contraseña</label>
               <input
                 type="password"
                 className="input-field"
@@ -118,7 +118,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading || googleLoading}
-            className="w-full mt-6 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+            className="w-full mt-6 py-2.5 bg-pink-600 text-white rounded-lg text-sm font-medium hover:bg-pink-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
           >
             {loading ? (
               <>
@@ -132,10 +132,10 @@ export default function LoginPage() {
 
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-200" />
+              <div className="w-full border-t border-slate-200" />
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="bg-white px-2 text-gray-400">o continúa con</span>
+              <span className="bg-white px-2 text-slate-400">o continúa con</span>
             </div>
           </div>
 
@@ -143,7 +143,7 @@ export default function LoginPage() {
             type="button"
             onClick={handleGoogleSignIn}
             disabled={loading || googleLoading}
-            className="w-full py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-3"
+            className="w-full py-2.5 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-3"
           >
             {googleLoading ? (
               <Loader2 size={16} className="animate-spin" />
@@ -171,7 +171,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="text-center text-blue-300 text-xs mt-6">
+        <p className="text-center text-pink-300 text-xs mt-6">
           &copy; 2026 LIDDAI — Robot Management Panel
         </p>
       </div>

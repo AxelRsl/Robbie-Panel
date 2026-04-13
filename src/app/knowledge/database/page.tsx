@@ -131,28 +131,28 @@ export default function KnowledgeDatabasePage() {
     <div className="max-w-6xl">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <MessageSquareText className="text-blue-600" size={24} />
-          <h1 className="text-xl font-semibold text-gray-800">Q&A Database</h1>
-          <span className="text-sm text-gray-500">{qaList.length} pares</span>
+          <MessageSquareText className="text-pink-600" size={24} />
+          <h1 className="text-xl font-semibold text-slate-800">Q&A Database</h1>
+          <span className="text-sm text-slate-500">{qaList.length} pares</span>
         </div>
         <button
           onClick={handleAdd}
-          className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition-colors"
+          className="flex items-center gap-1.5 px-4 py-2 bg-pink-600 text-white rounded-md text-sm hover:bg-pink-700 transition-colors"
         >
           <Plus size={16} />
           Add Q&A
         </button>
       </div>
 
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-4">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4">
         <div className="flex items-center gap-4">
           <div className="flex-1 relative">
             <Search
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             />
             <input
-              className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-pink-500"
               placeholder="Buscar en Q&A..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -165,8 +165,8 @@ export default function KnowledgeDatabasePage() {
                 onClick={() => setActiveCategory(cat)}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                   activeCategory === cat
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    ? "bg-pink-600 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
                 {cat}
@@ -176,15 +176,15 @@ export default function KnowledgeDatabasePage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-100">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 divide-y divide-slate-100">
         {filtered.map((qa) => (
-          <div key={qa.id} className={editing === qa.id ? "bg-blue-50" : ""}>
+          <div key={qa.id} className={editing === qa.id ? "bg-pink-50" : ""}>
             {editing === qa.id && editForm ? (
               <div className="p-4 space-y-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-gray-500 w-16">Categoría</span>
+                  <span className="text-xs font-medium text-slate-500 w-16">Categoría</span>
                   <select
-                    className="border border-gray-300 rounded px-2 py-1 text-sm flex-1"
+                    className="border border-slate-300 rounded px-2 py-1 text-sm flex-1"
                     value={editForm.category}
                     onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
                   >
@@ -196,7 +196,7 @@ export default function KnowledgeDatabasePage() {
                         </option>
                       ))}
                   </select>
-                  <label className="flex items-center gap-2 text-xs text-gray-600">
+                  <label className="flex items-center gap-2 text-xs text-slate-600">
                     <input
                       type="checkbox"
                       checked={editForm.enabled}
@@ -208,18 +208,18 @@ export default function KnowledgeDatabasePage() {
                   </label>
                 </div>
                 <div>
-                  <span className="text-xs font-medium text-gray-500 mb-1 block">Pregunta</span>
+                  <span className="text-xs font-medium text-slate-500 mb-1 block">Pregunta</span>
                   <input
-                    className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+                    className="w-full border border-slate-300 rounded px-3 py-2 text-sm"
                     value={editForm.question}
                     onChange={(e) => setEditForm({ ...editForm, question: e.target.value })}
                     placeholder="Ingresa la pregunta"
                   />
                 </div>
                 <div>
-                  <span className="text-xs font-medium text-gray-500 mb-1 block">Respuesta</span>
+                  <span className="text-xs font-medium text-slate-500 mb-1 block">Respuesta</span>
                   <textarea
-                    className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+                    className="w-full border border-slate-300 rounded px-3 py-2 text-sm"
                     rows={3}
                     value={editForm.answer}
                     onChange={(e) => setEditForm({ ...editForm, answer: e.target.value })}
@@ -238,7 +238,7 @@ export default function KnowledgeDatabasePage() {
                       setEditing(null);
                       setEditForm(null);
                     }}
-                    className="px-3 py-1.5 bg-gray-200 text-gray-600 text-sm rounded hover:bg-gray-300 flex items-center gap-1"
+                    className="px-3 py-1.5 bg-slate-200 text-slate-600 text-sm rounded hover:bg-slate-300 flex items-center gap-1"
                   >
                     <X size={14} /> Cancel
                   </button>
@@ -251,7 +251,7 @@ export default function KnowledgeDatabasePage() {
                     onClick={() =>
                       setExpanded((prev) => ({ ...prev, [qa.id]: !prev[qa.id] }))
                     }
-                    className="text-gray-400 hover:text-gray-600"
+                    className="text-slate-400 hover:text-slate-600"
                   >
                     {expanded[qa.id] ? (
                       <ChevronDown size={16} />
@@ -259,40 +259,40 @@ export default function KnowledgeDatabasePage() {
                       <ChevronRight size={16} />
                     )}
                   </button>
-                  <span className="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded">
+                  <span className="text-xs bg-pink-50 text-pink-600 px-2 py-0.5 rounded">
                     {qa.category}
                   </span>
                   <span
                     className={`text-xs px-2 py-0.5 rounded ${
                       qa.enabled
                         ? "bg-green-50 text-green-700"
-                        : "bg-gray-100 text-gray-600"
+                        : "bg-slate-100 text-slate-600"
                     }`}
                   >
                     {qa.enabled ? "Activo" : "Inactivo"}
                   </span>
-                  <p className="text-sm font-medium text-gray-800 flex-1">
+                  <p className="text-sm font-medium text-slate-800 flex-1">
                     {qa.question || (
-                      <span className="italic text-gray-400">Pregunta vacía</span>
+                      <span className="italic text-slate-400">Pregunta vacía</span>
                     )}
                   </p>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => handleEdit(qa)}
-                      className="p-1.5 text-gray-400 hover:text-blue-600 rounded"
+                      className="p-1.5 text-slate-400 hover:text-pink-600 rounded"
                     >
                       <Pencil size={14} />
                     </button>
                     <button
                       onClick={() => handleDelete(qa.id)}
-                      className="p-1.5 text-gray-400 hover:text-red-600 rounded"
+                      className="p-1.5 text-slate-400 hover:text-red-600 rounded"
                     >
                       <Trash2 size={14} />
                     </button>
                   </div>
                 </div>
                 {expanded[qa.id] && (
-                  <div className="ml-8 mt-2 p-3 bg-gray-50 rounded text-sm text-gray-700 leading-relaxed">
+                  <div className="ml-8 mt-2 p-3 bg-slate-50 rounded text-sm text-slate-700 leading-relaxed">
                     {qa.answer}
                   </div>
                 )}

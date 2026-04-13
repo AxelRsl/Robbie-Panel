@@ -58,7 +58,7 @@ export default function CorporateInfoPage() {
   return (
     <div className="max-w-6xl">
       {/* Company Info */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
         <div className="grid grid-cols-1 gap-3 text-sm">
           <InfoRow label="Company Name" value="Lidd_Greeting bot" />
           <InfoRow label="Address" value="Álvaro Obregón 140, Cuernavaca, Morelos" />
@@ -69,17 +69,17 @@ export default function CorporateInfoPage() {
       </div>
 
       {/* Robots Section */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold text-gray-800">
+            <h2 className="text-base font-semibold text-slate-800">
               Robots
             </h2>
-            <span className="text-sm text-blue-600 font-medium">
+            <span className="text-sm text-pink-600 font-medium">
               {robots.length}
             </span>
           </div>
-          <button className="flex items-center gap-1.5 px-4 py-2 border border-blue-500 text-blue-600 rounded-md text-sm hover:bg-blue-50 transition-colors">
+          <button className="flex items-center gap-1.5 px-4 py-2 border border-pink-500 text-pink-600 rounded-md text-sm hover:bg-pink-50 transition-colors">
             <Plus size={16} />
             Activate Robot Manually
           </button>
@@ -89,7 +89,7 @@ export default function CorporateInfoPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-200 text-left text-gray-500 font-medium">
+              <tr className="border-b border-slate-200 text-left text-slate-500 font-medium">
                 <th className="py-3 px-3 w-12">No</th>
                 <th className="py-3 px-3">Type</th>
                 <th className="py-3 px-3">Name</th>
@@ -105,36 +105,36 @@ export default function CorporateInfoPage() {
               {robots.map((robot) => (
                 <tr
                   key={robot.id}
-                  className="border-b border-gray-100 hover:bg-gray-50 transition-colors"
+                  className="border-b border-slate-100 hover:bg-slate-50 transition-colors"
                 >
-                  <td className="py-3 px-3 text-gray-500">{robot.id}</td>
-                  <td className="py-3 px-3 text-gray-700">{robot.type}</td>
-                  <td className="py-3 px-3 text-blue-600 font-medium">
+                  <td className="py-3 px-3 text-slate-500">{robot.id}</td>
+                  <td className="py-3 px-3 text-slate-700">{robot.type}</td>
+                  <td className="py-3 px-3 text-pink-600 font-medium">
                     {robot.name}
                   </td>
-                  <td className="py-3 px-3 text-gray-600 font-mono text-xs">
+                  <td className="py-3 px-3 text-slate-600 font-mono text-xs">
                     {robot.serialNumber}
                   </td>
-                  <td className="py-3 px-3 text-gray-600 text-xs">
+                  <td className="py-3 px-3 text-slate-600 text-xs">
                     {robot.version}
                   </td>
-                  <td className="py-3 px-3 text-gray-600">{robot.activatedOn}</td>
+                  <td className="py-3 px-3 text-slate-600">{robot.activatedOn}</td>
                   <td className="py-3 px-3">
-                    <button className="text-gray-400 hover:text-blue-600 transition-colors">
+                    <button className="text-slate-400 hover:text-pink-600 transition-colors">
                       <Pencil size={15} />
                     </button>
                   </td>
                   <td className="py-3 px-3">
-                    <div className="flex items-center gap-1 text-gray-600 text-xs">
-                      <MapPin size={13} className="text-gray-400" />
+                    <div className="flex items-center gap-1 text-slate-600 text-xs">
+                      <MapPin size={13} className="text-slate-400" />
                       {robot.mockLocation}
                     </div>
                   </td>
                   <td className="py-3 px-3 flex items-center gap-2">
-                    <button className="text-gray-400 hover:text-blue-600 transition-colors">
+                    <button className="text-slate-400 hover:text-pink-600 transition-colors">
                       <Pencil size={15} />
                     </button>
-                    <button className="text-gray-400 hover:text-red-600 transition-colors">
+                    <button className="text-slate-400 hover:text-red-600 transition-colors">
                       <Trash2 size={15} />
                     </button>
                   </td>
@@ -151,8 +151,8 @@ export default function CorporateInfoPage() {
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="text-gray-500 w-36">{label}:</span>
-      <span className="text-gray-800 font-medium">{value}</span>
+      <span className="text-slate-500 w-36">{label}:</span>
+      <span className="text-slate-800 font-medium">{value}</span>
     </div>
   );
 }

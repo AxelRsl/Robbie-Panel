@@ -157,13 +157,13 @@ export default function TourGuidePage() {
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <Route className="text-blue-600" size={24} />
-            <h1 className="text-xl font-semibold text-gray-800">AOS Tour Guide</h1>
-            <span className="text-sm text-gray-500">{routes.length} routes</span>
+            <Route className="text-pink-600" size={24} />
+            <h1 className="text-xl font-semibold text-slate-800">AOS Tour Guide</h1>
+            <span className="text-sm text-slate-500">{routes.length} routes</span>
           </div>
           <button
             onClick={handleCreateNew}
-            className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 bg-pink-600 text-white rounded-md text-sm hover:bg-pink-700 transition-colors"
           >
             <Plus size={16} /> Create Route
           </button>
@@ -173,13 +173,13 @@ export default function TourGuidePage() {
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-4">
             <Eye size={18} className="text-green-600" />
-            <h2 className="text-lg font-medium text-gray-700">Published Routes</h2>
+            <h2 className="text-lg font-medium text-slate-700">Published Routes</h2>
             <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
               {publishedRoutes.length}
             </span>
           </div>
           {publishedRoutes.length === 0 ? (
-            <div className="bg-gray-50 border border-dashed border-gray-300 rounded-lg p-8 text-center text-gray-500">
+            <div className="bg-slate-50 border border-dashed border-slate-300 rounded-lg p-8 text-center text-slate-500">
               No published routes yet. Create and publish a route to see it here.
             </div>
           ) : (
@@ -200,14 +200,14 @@ export default function TourGuidePage() {
         {/* Unpublished Routes */}
         <div>
           <div className="flex items-center gap-2 mb-4">
-            <EyeOff size={18} className="text-gray-400" />
-            <h2 className="text-lg font-medium text-gray-700">Unpublished Routes</h2>
-            <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+            <EyeOff size={18} className="text-slate-400" />
+            <h2 className="text-lg font-medium text-slate-700">Unpublished Routes</h2>
+            <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
               {unpublishedRoutes.length}
             </span>
           </div>
           {unpublishedRoutes.length === 0 ? (
-            <div className="bg-gray-50 border border-dashed border-gray-300 rounded-lg p-8 text-center text-gray-500">
+            <div className="bg-slate-50 border border-dashed border-slate-300 rounded-lg p-8 text-center text-slate-500">
               No draft routes. Click "Create Route" to get started.
             </div>
           ) : (
@@ -226,16 +226,16 @@ export default function TourGuidePage() {
         </div>
 
         {/* Map Tools Integration Note */}
-        <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-4">
+        <div className="mt-8 bg-pink-50 border border-pink-200 rounded-lg p-4">
           <div className="flex items-start gap-3">
-            <Layers className="text-blue-600 mt-0.5" size={20} />
+            <Layers className="text-pink-600 mt-0.5" size={20} />
             <div>
-              <h3 className="text-sm font-medium text-blue-800">Robot Map Integration</h3>
-              <p className="text-xs text-blue-600 mt-1">
+              <h3 className="text-sm font-medium text-pink-800">Robot Map Integration</h3>
+              <p className="text-xs text-pink-600 mt-1">
                 Maps are synced from the robot's "Herramientas de Mapa" app. Make sure to create and
                 save maps on your robot first. The positions will automatically appear when creating routes.
               </p>
-              <p className="text-xs text-blue-500 mt-2">
+              <p className="text-xs text-pink-500 mt-2">
                 Available maps: {maps.map((m) => m.name).join(", ") || "None"}
               </p>
             </div>
@@ -257,11 +257,11 @@ export default function TourGuidePage() {
               setView("list");
               setCurrentRoute(null);
             }}
-            className="text-gray-500 hover:text-gray-700"
+            className="text-slate-500 hover:text-slate-700"
           >
             <ChevronLeft size={20} />
           </button>
-          <h1 className="text-xl font-semibold text-gray-800">
+          <h1 className="text-xl font-semibold text-slate-800">
             {view === "create" ? "Create New Route" : `Edit: ${currentRoute?.name || "Route"}`}
           </h1>
         </div>
@@ -278,10 +278,10 @@ export default function TourGuidePage() {
             key={step}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg cursor-pointer transition-colors ${
               wizardStep === step
-                ? "bg-blue-600 text-white"
+                ? "bg-pink-600 text-white"
                 : wizardStep > step
                 ? "bg-green-100 text-green-700"
-                : "bg-gray-100 text-gray-500"
+                : "bg-slate-100 text-slate-500"
             }`}
             onClick={() => setWizardStep(step)}
           >
@@ -295,7 +295,7 @@ export default function TourGuidePage() {
       </div>
 
       {/* Wizard Content */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
         {wizardStep === 1 && currentRoute && (
           <Step1RouteIntroduction route={currentRoute} setRoute={setCurrentRoute} />
         )}
@@ -316,7 +316,7 @@ export default function TourGuidePage() {
         <button
           onClick={() => setWizardStep(Math.max(1, wizardStep - 1))}
           disabled={wizardStep === 1}
-          className="flex items-center gap-1 px-4 py-2 text-gray-600 bg-gray-100 rounded-md hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex items-center gap-1 px-4 py-2 text-slate-600 bg-slate-100 rounded-md hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <ChevronLeft size={16} /> Previous
         </button>
@@ -324,7 +324,7 @@ export default function TourGuidePage() {
           {wizardStep < 3 ? (
             <button
               onClick={() => setWizardStep(Math.min(3, wizardStep + 1))}
-              className="flex items-center gap-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+              className="flex items-center gap-1 px-4 py-2 bg-pink-600 text-white rounded-md hover:bg-pink-700"
             >
               Next <ChevronRight size={16} />
             </button>
@@ -356,20 +356,20 @@ function RouteCard({
   onTogglePublish: () => void;
 }) {
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
+    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow">
       {/* Image */}
-      <div className="h-32 bg-gradient-to-br from-blue-100 to-blue-200 relative">
+      <div className="h-32 bg-gradient-to-br from-pink-100 to-pink-200 relative">
         {route.imageUrl ? (
           <img src={route.imageUrl} alt={route.name} className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <Route size={40} className="text-blue-300" />
+            <Route size={40} className="text-pink-300" />
           </div>
         )}
         <div className="absolute top-2 right-2 flex gap-1">
           <span
             className={`text-xs px-2 py-0.5 rounded ${
-              route.published ? "bg-green-500 text-white" : "bg-gray-500 text-white"
+              route.published ? "bg-green-500 text-white" : "bg-slate-500 text-white"
             }`}
           >
             {route.published ? "Published" : "Draft"}
@@ -379,10 +379,10 @@ function RouteCard({
 
       {/* Content */}
       <div className="p-4">
-        <h3 className="font-medium text-gray-800 truncate">{route.name || "Untitled Route"}</h3>
-        <p className="text-xs text-gray-500 mt-1 truncate">{route.alias || "No alias"}</p>
+        <h3 className="font-medium text-slate-800 truncate">{route.name || "Untitled Route"}</h3>
+        <p className="text-xs text-slate-500 mt-1 truncate">{route.alias || "No alias"}</p>
 
-        <div className="flex items-center gap-4 mt-3 text-xs text-gray-500">
+        <div className="flex items-center gap-4 mt-3 text-xs text-slate-500">
           <span className="flex items-center gap-1">
             <Clock size={12} /> {route.estimatedTime} min
           </span>
@@ -395,10 +395,10 @@ function RouteCard({
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-2 mt-4 pt-3 border-t border-gray-100">
+        <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100">
           <button
             onClick={onEdit}
-            className="flex items-center gap-1 px-3 py-1.5 text-xs text-blue-600 bg-blue-50 rounded hover:bg-blue-100"
+            className="flex items-center gap-1 px-3 py-1.5 text-xs text-pink-600 bg-pink-50 rounded hover:bg-pink-100"
           >
             <Pencil size={12} /> Edit
           </button>
@@ -436,8 +436,8 @@ function Step1RouteIntroduction({
 }) {
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-medium text-gray-800 flex items-center gap-2">
-        <FileText size={20} className="text-blue-600" />
+      <h2 className="text-lg font-medium text-slate-800 flex items-center gap-2">
+        <FileText size={20} className="text-pink-600" />
         Route Introduction
       </h2>
 
@@ -445,29 +445,29 @@ function Step1RouteIntroduction({
         {/* Left Column */}
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Route Name *</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Route Name *</label>
             <input
               type="text"
               value={route.name}
               onChange={(e) => setRoute({ ...route, name: e.target.value })}
               placeholder="e.g. GNC Store Tour"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-pink-500 focus:border-transparent"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Route Alias</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Route Alias</label>
             <input
               type="text"
               value={route.alias}
               onChange={(e) => setRoute({ ...route, alias: e.target.value })}
               placeholder="e.g. Main Store Tour"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-pink-500 focus:border-transparent"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-slate-700 mb-1">
               Estimated Time (minutes)
             </label>
             <input
@@ -476,18 +476,18 @@ function Step1RouteIntroduction({
               onChange={(e) => setRoute({ ...route, estimatedTime: parseInt(e.target.value) || 0 })}
               min={1}
               max={120}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-pink-500 focus:border-transparent"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Introduction Text</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Introduction Text</label>
             <textarea
               value={route.description}
               onChange={(e) => setRoute({ ...route, description: e.target.value })}
               rows={4}
               placeholder="Describe what this tour is about..."
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-pink-500 focus:border-transparent"
             />
           </div>
         </div>
@@ -495,8 +495,8 @@ function Step1RouteIntroduction({
         {/* Right Column */}
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Route Image</label>
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors cursor-pointer">
+            <label className="block text-sm font-medium text-slate-700 mb-1">Route Image</label>
+            <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-pink-400 transition-colors cursor-pointer">
               {route.imageUrl ? (
                 <div className="relative">
                   <img
@@ -513,9 +513,9 @@ function Step1RouteIntroduction({
                 </div>
               ) : (
                 <>
-                  <Upload size={40} className="mx-auto text-gray-400 mb-2" />
-                  <p className="text-sm text-gray-500">Click to upload or drag and drop</p>
-                  <p className="text-xs text-gray-400 mt-1">PNG, JPG up to 5MB</p>
+                  <Upload size={40} className="mx-auto text-slate-400 mb-2" />
+                  <p className="text-sm text-slate-500">Click to upload or drag and drop</p>
+                  <p className="text-xs text-slate-400 mt-1">PNG, JPG up to 5MB</p>
                 </>
               )}
             </div>
@@ -524,13 +524,13 @@ function Step1RouteIntroduction({
               value={route.imageUrl}
               onChange={(e) => setRoute({ ...route, imageUrl: e.target.value })}
               placeholder="Or paste image URL..."
-              className="w-full px-3 py-2 border border-gray-300 rounded-md mt-2 text-sm"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md mt-2 text-sm"
             />
           </div>
 
           {/* Sound Settings */}
-          <div className="bg-gray-50 rounded-lg p-4">
-            <h3 className="text-sm font-medium text-gray-700 mb-3 flex items-center gap-2">
+          <div className="bg-slate-50 rounded-lg p-4">
+            <h3 className="text-sm font-medium text-slate-700 mb-3 flex items-center gap-2">
               <Volume2 size={16} /> Sound Settings
             </h3>
             <div className="space-y-3">
@@ -546,10 +546,10 @@ function Step1RouteIntroduction({
                   }
                   className="rounded"
                 />
-                <span className="text-sm text-gray-600">Enable background music</span>
+                <span className="text-sm text-slate-600">Enable background music</span>
               </label>
               <div>
-                <label className="text-xs text-gray-500">Voice Volume: {route.soundSettings.voiceVolume}%</label>
+                <label className="text-xs text-slate-500">Voice Volume: {route.soundSettings.voiceVolume}%</label>
                 <input
                   type="range"
                   min={0}
@@ -638,8 +638,8 @@ function Step2MapExplanationPoints({
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-medium text-gray-800 flex items-center gap-2">
-        <Map size={20} className="text-blue-600" />
+      <h2 className="text-lg font-medium text-slate-800 flex items-center gap-2">
+        <Map size={20} className="text-pink-600" />
         Map & Explanation Points
       </h2>
 
@@ -647,7 +647,7 @@ function Step2MapExplanationPoints({
         {/* Left: Map Selection */}
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Select Map *</label>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Select Map *</label>
             <div className="space-y-2">
               {maps.map((map) => (
                 <div
@@ -655,19 +655,19 @@ function Step2MapExplanationPoints({
                   onClick={() => handleSelectMap(map.id)}
                   className={`p-4 border rounded-lg cursor-pointer transition-all ${
                     route.mapId === map.id
-                      ? "border-blue-500 bg-blue-50"
-                      : "border-gray-200 hover:border-blue-300"
+                      ? "border-pink-500 bg-pink-50"
+                      : "border-slate-200 hover:border-pink-300"
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                      <Layers size={24} className="text-blue-600" />
+                    <div className="w-12 h-12 bg-pink-100 rounded-lg flex items-center justify-center">
+                      <Layers size={24} className="text-pink-600" />
                     </div>
                     <div>
-                      <p className="font-medium text-gray-800">{map.name}</p>
-                      <p className="text-xs text-gray-500">{map.positions.length} positions available</p>
+                      <p className="font-medium text-slate-800">{map.name}</p>
+                      <p className="text-xs text-slate-500">{map.positions.length} positions available</p>
                     </div>
-                    {route.mapId === map.id && <Check size={20} className="ml-auto text-blue-600" />}
+                    {route.mapId === map.id && <Check size={20} className="ml-auto text-pink-600" />}
                   </div>
                 </div>
               ))}
@@ -676,7 +676,7 @@ function Step2MapExplanationPoints({
 
           {/* Explanation Mode */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Explanation Mode</label>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Explanation Mode</label>
             <div className="grid grid-cols-3 gap-2">
               {[
                 { value: "auto", label: "Auto", icon: Play, desc: "Robot explains automatically" },
@@ -688,13 +688,13 @@ function Step2MapExplanationPoints({
                   onClick={() => setRoute({ ...route, explanationMode: value as any })}
                   className={`p-3 border rounded-lg cursor-pointer text-center transition-all ${
                     route.explanationMode === value
-                      ? "border-blue-500 bg-blue-50"
-                      : "border-gray-200 hover:border-blue-300"
+                      ? "border-pink-500 bg-pink-50"
+                      : "border-slate-200 hover:border-pink-300"
                   }`}
                 >
-                  <Icon size={20} className="mx-auto mb-1 text-blue-600" />
+                  <Icon size={20} className="mx-auto mb-1 text-pink-600" />
                   <p className="text-sm font-medium">{label}</p>
-                  <p className="text-xs text-gray-500">{desc}</p>
+                  <p className="text-xs text-slate-500">{desc}</p>
                 </div>
               ))}
             </div>
@@ -706,26 +706,26 @@ function Step2MapExplanationPoints({
           {selectedMap && (
             <>
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-gray-700">Available Positions</label>
+                <label className="text-sm font-medium text-slate-700">Available Positions</label>
                 <button
                   onClick={handleGenerateRoute}
-                  className="text-xs text-blue-600 hover:underline flex items-center gap-1"
+                  className="text-xs text-pink-600 hover:underline flex items-center gap-1"
                 >
                   <Navigation size={12} /> Generate Full Route
                 </button>
               </div>
-              <div className="bg-gray-50 rounded-lg p-3 max-h-40 overflow-y-auto">
+              <div className="bg-slate-50 rounded-lg p-3 max-h-40 overflow-y-auto">
                 {selectedMap.positions.map((pos) => {
                   const isAdded = route.stops.some((s) => s.mapPosition === pos.id);
                   return (
                     <div
                       key={pos.id}
                       className={`flex items-center justify-between p-2 rounded ${
-                        isAdded ? "bg-green-50" : "hover:bg-gray-100"
+                        isAdded ? "bg-green-50" : "hover:bg-slate-100"
                       }`}
                     >
                       <div className="flex items-center gap-2">
-                        <Target size={14} className="text-gray-400" />
+                        <Target size={14} className="text-slate-400" />
                         <span className="text-sm">{pos.name}</span>
                       </div>
                       {isAdded ? (
@@ -733,7 +733,7 @@ function Step2MapExplanationPoints({
                       ) : (
                         <button
                           onClick={() => handleAddPosition(pos)}
-                          className="text-xs text-blue-600 hover:underline"
+                          className="text-xs text-pink-600 hover:underline"
                         >
                           Add
                         </button>
@@ -747,12 +747,12 @@ function Step2MapExplanationPoints({
 
           {/* Route Preview */}
           <div>
-            <label className="text-sm font-medium text-gray-700 mb-2 block">
+            <label className="text-sm font-medium text-slate-700 mb-2 block">
               Route Stops ({route.stops.length})
             </label>
-            <div className="bg-white border border-gray-200 rounded-lg p-3 min-h-32">
+            <div className="bg-white border border-slate-200 rounded-lg p-3 min-h-32">
               {route.stops.length === 0 ? (
-                <p className="text-sm text-gray-400 text-center py-8">
+                <p className="text-sm text-slate-400 text-center py-8">
                   Select positions from the map to build your route
                 </p>
               ) : (
@@ -760,9 +760,9 @@ function Step2MapExplanationPoints({
                   {route.stops.map((stop, idx) => (
                     <div
                       key={stop.id}
-                      className="flex items-center gap-2 p-2 bg-blue-50 rounded-lg"
+                      className="flex items-center gap-2 p-2 bg-pink-50 rounded-lg"
                     >
-                      <div className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">
+                      <div className="w-6 h-6 rounded-full bg-pink-600 text-white text-xs flex items-center justify-center">
                         {idx + 1}
                       </div>
                       <span className="text-sm flex-1">{stop.name}</span>
@@ -812,9 +812,9 @@ function Step3EditRouteContent({
   if (route.stops.length === 0) {
     return (
       <div className="text-center py-12">
-        <MapPin size={48} className="mx-auto text-gray-300 mb-4" />
-        <h3 className="text-lg font-medium text-gray-600">No Stops Added</h3>
-        <p className="text-sm text-gray-400 mt-2">
+        <MapPin size={48} className="mx-auto text-slate-300 mb-4" />
+        <h3 className="text-lg font-medium text-slate-600">No Stops Added</h3>
+        <p className="text-sm text-slate-400 mt-2">
           Go back to Step 2 and add positions to your route
         </p>
       </div>
@@ -823,29 +823,29 @@ function Step3EditRouteContent({
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-medium text-gray-800 flex items-center gap-2">
-        <MessageSquare size={20} className="text-blue-600" />
+      <h2 className="text-lg font-medium text-slate-800 flex items-center gap-2">
+        <MessageSquare size={20} className="text-pink-600" />
         Edit Route Content
       </h2>
 
       <div className="grid grid-cols-3 gap-6">
         {/* Left: Stop List */}
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Route Stops</label>
-          <div className="bg-gray-50 rounded-lg p-2 space-y-1">
+          <label className="text-sm font-medium text-slate-700">Route Stops</label>
+          <div className="bg-slate-50 rounded-lg p-2 space-y-1">
             {route.stops.map((stop, idx) => (
               <div
                 key={stop.id}
                 onClick={() => setSelectedStop(stop.id)}
                 className={`flex items-center gap-2 p-3 rounded-lg cursor-pointer transition-all ${
                   selectedStop === stop.id
-                    ? "bg-blue-600 text-white"
-                    : "bg-white hover:bg-blue-50"
+                    ? "bg-pink-600 text-white"
+                    : "bg-white hover:bg-pink-50"
                 }`}
               >
                 <div
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                    selectedStop === stop.id ? "bg-white text-blue-600" : "bg-blue-100 text-blue-600"
+                    selectedStop === stop.id ? "bg-white text-pink-600" : "bg-pink-100 text-pink-600"
                   }`}
                 >
                   {idx + 1}
@@ -854,7 +854,7 @@ function Step3EditRouteContent({
                   <p className="text-sm font-medium truncate">{stop.name}</p>
                   <p
                     className={`text-xs truncate ${
-                      selectedStop === stop.id ? "text-blue-100" : "text-gray-500"
+                      selectedStop === stop.id ? "text-pink-100" : "text-slate-500"
                     }`}
                   >
                     {stop.broadcastContent || "No content"}
@@ -869,17 +869,17 @@ function Step3EditRouteContent({
         <div className="col-span-2 space-y-4">
           {currentStop && (
             <>
-              <div className="flex items-center gap-2 pb-3 border-b border-gray-200">
-                <MapPin size={18} className="text-blue-600" />
-                <h3 className="font-medium text-gray-800">{currentStop.name}</h3>
-                <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">
+              <div className="flex items-center gap-2 pb-3 border-b border-slate-200">
+                <MapPin size={18} className="text-pink-600" />
+                <h3 className="font-medium text-slate-800">{currentStop.name}</h3>
+                <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
                   {currentStop.mapPosition}
                 </span>
               </div>
 
               {/* Prologue */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-slate-700 mb-1">
                   Prologue Text (said before arriving)
                 </label>
                 <textarea
@@ -887,13 +887,13 @@ function Step3EditRouteContent({
                   onChange={(e) => handleUpdateStop({ prologueText: e.target.value })}
                   rows={2}
                   placeholder="e.g. We're heading to the protein section..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm"
                 />
               </div>
 
               {/* Broadcast Content */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-slate-700 mb-1">
                   Broadcast Content (main explanation) *
                 </label>
                 <textarea
@@ -901,12 +901,12 @@ function Step3EditRouteContent({
                   onChange={(e) => handleUpdateStop({ broadcastContent: e.target.value })}
                   rows={4}
                   placeholder="e.g. Welcome to our protein section. Here you'll find..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm"
                 />
               </div>
 
               {/* Cross Talk */}
-              <div className="bg-gray-50 rounded-lg p-4">
+              <div className="bg-slate-50 rounded-lg p-4">
                 <label className="flex items-center gap-2 mb-3">
                   <input
                     type="checkbox"
@@ -914,7 +914,7 @@ function Step3EditRouteContent({
                     onChange={(e) => handleUpdateStop({ crossTalkEnabled: e.target.checked })}
                     className="rounded"
                   />
-                  <span className="text-sm font-medium text-gray-700">Enable Cross Talk (Q&A interaction)</span>
+                  <span className="text-sm font-medium text-slate-700">Enable Cross Talk (Q&A interaction)</span>
                 </label>
                 {currentStop.crossTalkEnabled && (
                   <textarea
@@ -922,14 +922,14 @@ function Step3EditRouteContent({
                     onChange={(e) => handleUpdateStop({ crossTalkText: e.target.value })}
                     rows={2}
                     placeholder="e.g. Do you have any questions about our products?"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm"
                   />
                 )}
               </div>
 
               {/* Dwell Time */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-slate-700 mb-1">
                   Dwell Time (seconds): {currentStop.dwellTime}s
                 </label>
                 <input
@@ -940,7 +940,7 @@ function Step3EditRouteContent({
                   onChange={(e) => handleUpdateStop({ dwellTime: parseInt(e.target.value) })}
                   className="w-full"
                 />
-                <div className="flex justify-between text-xs text-gray-400">
+                <div className="flex justify-between text-xs text-slate-400">
                   <span>5s</span>
                   <span>60s</span>
                   <span>120s</span>

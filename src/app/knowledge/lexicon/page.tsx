@@ -120,32 +120,32 @@ export default function CustomLexiconPage() {
     <div className="max-w-6xl">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <BookText className="text-blue-600" size={24} />
-          <h1 className="text-xl font-semibold text-gray-800">Custom Lexicon</h1>
-          <span className="text-sm text-gray-500">{items.length} términos</span>
+          <BookText className="text-pink-600" size={24} />
+          <h1 className="text-xl font-semibold text-slate-800">Custom Lexicon</h1>
+          <span className="text-sm text-slate-500">{items.length} términos</span>
         </div>
         <button
           onClick={addNew}
-          className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition-colors"
+          className="flex items-center gap-1.5 px-4 py-2 bg-pink-600 text-white rounded-md text-sm hover:bg-pink-700 transition-colors"
         >
           <Plus size={16} /> Add Term
         </button>
       </div>
 
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-4">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4">
         <div className="relative">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-pink-500"
             placeholder="Buscar término o significado"
           />
         </div>
       </div>
 
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-        <div className="grid grid-cols-12 gap-3 px-4 py-3 text-xs font-semibold text-gray-500 border-b border-gray-200 bg-gray-50">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="grid grid-cols-12 gap-3 px-4 py-3 text-xs font-semibold text-slate-500 border-b border-slate-200 bg-slate-50">
           <span className="col-span-2">Término</span>
           <span className="col-span-2">Pronunciación</span>
           <span className="col-span-4">Significado</span>
@@ -155,10 +155,10 @@ export default function CustomLexiconPage() {
         </div>
 
         {filtered.length === 0 ? (
-          <div className="py-14 text-center text-sm text-gray-400">No hay términos cargados</div>
+          <div className="py-14 text-center text-sm text-slate-400">No hay términos cargados</div>
         ) : (
           filtered.map((item) => (
-            <div key={item.id} className="border-b border-gray-100 last:border-b-0">
+            <div key={item.id} className="border-b border-slate-100 last:border-b-0">
               {editingId === item.id && form ? (
                 <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
                   <input
@@ -194,7 +194,7 @@ export default function CustomLexiconPage() {
                         </option>
                       ))}
                     </select>
-                    <label className="flex items-center gap-2 text-sm text-gray-700 border border-gray-300 rounded-md px-3 py-2">
+                    <label className="flex items-center gap-2 text-sm text-slate-700 border border-slate-300 rounded-md px-3 py-2">
                       <input
                         type="checkbox"
                         checked={form.enabled}
@@ -214,7 +214,7 @@ export default function CustomLexiconPage() {
                     </button>
                     <button
                       onClick={cancelEdit}
-                      className="px-3 py-1.5 bg-gray-200 text-gray-600 text-sm rounded hover:bg-gray-300 flex items-center gap-1"
+                      className="px-3 py-1.5 bg-slate-200 text-slate-600 text-sm rounded hover:bg-slate-300 flex items-center gap-1"
                     >
                       <X size={14} /> Cancel
                     </button>
@@ -222,16 +222,16 @@ export default function CustomLexiconPage() {
                 </div>
               ) : (
                 <div className="grid grid-cols-12 gap-3 px-4 py-3 text-sm items-center">
-                  <span className="col-span-2 font-medium text-gray-800">{item.term}</span>
-                  <span className="col-span-2 text-gray-600">{item.pronunciation || "-"}</span>
-                  <span className="col-span-4 text-gray-700">{item.meaning}</span>
-                  <span className="col-span-2 text-gray-600">{item.category}</span>
+                  <span className="col-span-2 font-medium text-slate-800">{item.term}</span>
+                  <span className="col-span-2 text-slate-600">{item.pronunciation || "-"}</span>
+                  <span className="col-span-4 text-slate-700">{item.meaning}</span>
+                  <span className="col-span-2 text-slate-600">{item.category}</span>
                   <span className="col-span-1">
                     <span
                       className={`px-2 py-1 rounded text-xs font-medium ${
                         item.enabled
                           ? "bg-green-50 text-green-700"
-                          : "bg-gray-100 text-gray-600"
+                          : "bg-slate-100 text-slate-600"
                       }`}
                     >
                       {item.enabled ? "Activo" : "Off"}
@@ -240,13 +240,13 @@ export default function CustomLexiconPage() {
                   <div className="col-span-1 flex justify-end gap-1">
                     <button
                       onClick={() => startEdit(item)}
-                      className="p-1.5 text-gray-400 hover:text-blue-600 rounded"
+                      className="p-1.5 text-slate-400 hover:text-pink-600 rounded"
                     >
                       <Pencil size={14} />
                     </button>
                     <button
                       onClick={() => removeItem(item.id)}
-                      className="p-1.5 text-gray-400 hover:text-red-600 rounded"
+                      className="p-1.5 text-slate-400 hover:text-red-600 rounded"
                     >
                       <Trash2 size={14} />
                     </button>

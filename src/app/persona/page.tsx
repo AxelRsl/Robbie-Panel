@@ -132,13 +132,13 @@ export default function PersonaPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <Bot className="text-blue-600" size={24} />
-          <h1 className="text-xl font-semibold text-gray-800">Robot Persona</h1>
+          <Bot className="text-pink-600" size={24} />
+          <h1 className="text-xl font-semibold text-slate-800">Robot Persona</h1>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={handleReset}
-            className="flex items-center gap-1.5 px-4 py-2 border border-gray-300 text-gray-600 rounded-md text-sm hover:bg-gray-50 transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 border border-slate-300 text-slate-600 rounded-md text-sm hover:bg-slate-50 transition-colors"
           >
             <RotateCcw size={14} /> Reset
           </button>
@@ -148,7 +148,7 @@ export default function PersonaPage() {
             className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-sm transition-colors ${
               saved
                 ? "bg-green-600 text-white"
-                : "bg-blue-600 text-white hover:bg-blue-700"
+                : "bg-pink-600 text-white hover:bg-pink-700"
             }`}
           >
             <Save size={14} /> {saving ? "Saving..." : saved ? "Saved!" : "Save Changes"}
@@ -259,8 +259,8 @@ export default function PersonaPage() {
                 onClick={() => toggleStyle(style.value)}
                 className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
                   config.conversationStyles?.includes(style.value)
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    ? "bg-pink-600 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
                 {style.label}
@@ -316,9 +316,9 @@ export default function PersonaPage() {
                   step="5"
                   value={config.autoChatInterval}
                   onChange={(e) => update("autoChatInterval", parseInt(e.target.value))}
-                  className="w-full accent-blue-600"
+                  className="w-full accent-pink-600"
                 />
-                <div className="flex justify-between text-xs text-gray-400 mt-1">
+                <div className="flex justify-between text-xs text-slate-400 mt-1">
                   <span>10s</span>
                   <span>60s</span>
                   <span>120s</span>
@@ -390,7 +390,7 @@ export default function PersonaPage() {
                 </option>
               ))}
             </select>
-            <button className="p-2 text-blue-600 hover:bg-blue-50 rounded transition-colors">
+            <button className="p-2 text-pink-600 hover:bg-pink-50 rounded transition-colors">
               <Volume2 size={18} />
             </button>
           </div>
@@ -403,9 +403,9 @@ export default function PersonaPage() {
             step="0.1"
             value={config.speakSpeed}
             onChange={(e) => update("speakSpeed", parseFloat(e.target.value))}
-            className="w-full accent-blue-600"
+            className="w-full accent-pink-600"
           />
-          <div className="flex justify-between text-xs text-gray-400 mt-1">
+          <div className="flex justify-between text-xs text-slate-400 mt-1">
             <span>0.5x</span>
             <span>1.0x</span>
             <span>2.0x</span>
@@ -430,15 +430,15 @@ function CollapsibleSection({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-4 overflow-hidden">
+    <div className="bg-white rounded-xl shadow-sm border border-slate-200 mb-4 overflow-hidden">
       <button
         onClick={onToggle}
-        className="w-full flex items-center justify-between px-6 py-4 text-left hover:bg-gray-50 transition-colors"
+        className="w-full flex items-center justify-between px-6 py-4 text-left hover:bg-slate-50 transition-colors"
       >
-        <h2 className="text-base font-semibold text-gray-800">{title}</h2>
+        <h2 className="text-base font-semibold text-slate-800">{title}</h2>
         <ChevronDown
           size={18}
-          className={`text-gray-400 transition-transform ${expanded ? "rotate-180" : ""}`}
+          className={`text-slate-400 transition-transform ${expanded ? "rotate-180" : ""}`}
         />
       </button>
       {expanded && <div className="px-6 pb-6 space-y-4">{children}</div>}
@@ -462,15 +462,15 @@ function Field({
   return (
     <div>
       <div className="flex items-center justify-between mb-1.5">
-        <label className="text-sm font-medium text-gray-700">{label}</label>
+        <label className="text-sm font-medium text-slate-700">{label}</label>
         {charCount !== undefined && maxChars !== undefined && (
-          <span className="text-xs text-gray-400">
+          <span className="text-xs text-slate-400">
             {charCount}/{maxChars}
           </span>
         )}
       </div>
       {hint && (
-        <p className="text-xs text-gray-500 mb-2 flex items-start gap-1">
+        <p className="text-xs text-slate-500 mb-2 flex items-start gap-1">
           <Info size={12} className="mt-0.5 flex-shrink-0" />
           {hint}
         </p>
@@ -492,10 +492,10 @@ function ToggleField({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <div className="flex items-start justify-between py-3 border-b border-gray-100 last:border-0">
+    <div className="flex items-start justify-between py-3 border-b border-slate-100 last:border-0">
       <div className="flex-1 pr-4">
-        <p className="text-sm font-medium text-gray-800">{label}</p>
-        <p className="text-xs text-gray-500 mt-0.5">{description}</p>
+        <p className="text-sm font-medium text-slate-800">{label}</p>
+        <p className="text-xs text-slate-500 mt-0.5">{description}</p>
       </div>
       <Toggle checked={checked} onChange={onChange} />
     </div>
@@ -507,7 +507,7 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
     <button
       onClick={() => onChange(!checked)}
       className={`w-11 h-6 rounded-full relative transition-colors flex-shrink-0 ${
-        checked ? "bg-blue-600" : "bg-gray-300"
+        checked ? "bg-pink-600" : "bg-slate-300"
       }`}
     >
       <span

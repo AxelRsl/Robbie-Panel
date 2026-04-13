@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/AuthContext";
 import { AppShell } from "@/components/AppShell";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "LIDDAI Robot Platform",
@@ -14,8 +17,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es">
-      <body className="bg-gray-50">
+    <html lang="es" className={inter.variable}>
+      <body className={`${inter.className} bg-slate-50`}>
         <AuthProvider>
           <AppShell>{children}</AppShell>
         </AuthProvider>
