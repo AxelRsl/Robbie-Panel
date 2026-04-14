@@ -1,0 +1,301 @@
+/**
+ * Cliente API para comunicarse con el robot.
+ * Reemplaza Firebase Firestore con llamadas HTTP directas al robot.
+ */
+
+// URL base del robot - configurable via variable de entorno o localStorage
+const getBaseUrl = (): string => {
+  if (typeof window !== "undefined") {
+    const stored = localStorage.getItem("robotApiUrl");
+    if (stored) return stored;
+  }
+  return process.env.NEXT_PUBLIC_ROBOT_API_URL || "http://localhost:8080";
+};
+
+export const setRobotApiUrl = (url: string) => {
+  if (typeof window !== "undefined") {
+    localStorage.setItem("robotApiUrl", url);
+  }
+};
+
+export const getRobotApiUrl = (): string => getBaseUrl();
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Generic fetch helper
+// ─────────────────────────────────────────────────────────────────────────────
+
+async function apiFetch<T>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const url = `${getBaseUrl()}${endpoint}`;
+  
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: "Unknown error" }));
+    throw new Error(error.error || `HTTP ${response.status}`);
+  }
+
+  return response.json();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Health check
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function checkHealth(): Promise<{
+  status: string;
+  server: string;
+  version: string;
+  productCount: number;
+}> {
+  return apiFetch("/api/health");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Products
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type Product = {
+  id: string;
+  name: string;
+  category: string;
+  subcategory: string;
+  price: number;
+  discount: number;
+  image: string;
+  description: string;
+  ingredients: string;
+  tags: string[];
+  inStock: boolean;
+  sku: string;
+  brand: string;
+  createdAt?: number;
+  updatedAt?: number;
+};
+
+export async function getProducts(): Promise<Product[]> {
+  return apiFetch("/api/products");
+}
+
+export async function getProduct(id: string): Promise<Product> {
+  return apiFetch(`/api/products/${id}`);
+}
+
+export async function createProduct(product: Omit<Product, "id" | "createdAt" | "updatedAt">): Promise<Product> {
+  return apiFetch("/api/products", {
+    method: "POST",
+    body: JSON.stringify(product),
+  });
+}
+
+export async function updateProduct(id: string, product: Partial<Product>): Promise<Product> {
+  return apiFetch(`/api/products/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(product),
+  });
+}
+
+export async function deleteProduct(id: string): Promise<void> {
+  await apiFetch(`/api/products/${id}`, { method: "DELETE" });
+}
+
+export async function deleteAllProducts(): Promise<void> {
+  await apiFetch("/api/products/all", { method: "DELETE" });
+}
+
+export async function bulkCreateProducts(products: Omit<Product, "createdAt" | "updatedAt">[]): Promise<{ message: string; count: number }> {
+  const url = `${getBaseUrl()}/api/products/bulk`;
+  console.log(`[bulkCreateProducts] Sending ${products.length} products to ${url}`);
+  
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(products),
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    console.error(`[bulkCreateProducts] Error: ${response.status} - ${text}`);
+    throw new Error(`HTTP ${response.status}: ${text}`);
+  }
+
+  return response.json();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Maps
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type RobotMap = {
+  id: string;
+  name: string;
+  description: string;
+  mapData: string;
+  imageUrl: string;
+  isActive: boolean;
+  createdAt?: number;
+  updatedAt?: number;
+};
+
+export async function getMaps(): Promise<RobotMap[]> {
+  return apiFetch("/api/maps");
+}
+
+export async function getMap(id: string): Promise<RobotMap> {
+  return apiFetch(`/api/maps/${id}`);
+}
+
+export async function createMap(map: Omit<RobotMap, "id" | "createdAt" | "updatedAt">): Promise<RobotMap> {
+  return apiFetch("/api/maps", {
+    method: "POST",
+    body: JSON.stringify(map),
+  });
+}
+
+export async function updateMap(id: string, map: Partial<RobotMap>): Promise<RobotMap> {
+  return apiFetch(`/api/maps/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(map),
+  });
+}
+
+export async function deleteMap(id: string): Promise<void> {
+  await apiFetch(`/api/maps/${id}`, { method: "DELETE" });
+}
+
+export async function activateMap(id: string): Promise<void> {
+  await apiFetch(`/api/maps/${id}/activate`, { method: "POST" });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tour Stops
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type TourStop = {
+  id: string;
+  name: string;
+  description: string;
+  speech: string;
+  positionX: number;
+  positionY: number;
+  mapId: string;
+  orderIndex: number;
+  durationSeconds: number;
+  createdAt?: number;
+  updatedAt?: number;
+};
+
+export async function getTourStops(): Promise<TourStop[]> {
+  return apiFetch("/api/tour-stops");
+}
+
+export async function getTourStop(id: string): Promise<TourStop> {
+  return apiFetch(`/api/tour-stops/${id}`);
+}
+
+export async function createTourStop(stop: Omit<TourStop, "id" | "createdAt" | "updatedAt">): Promise<TourStop> {
+  return apiFetch("/api/tour-stops", {
+    method: "POST",
+    body: JSON.stringify(stop),
+  });
+}
+
+export async function updateTourStop(id: string, stop: Partial<TourStop>): Promise<TourStop> {
+  return apiFetch(`/api/tour-stops/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(stop),
+  });
+}
+
+export async function deleteTourStop(id: string): Promise<void> {
+  await apiFetch(`/api/tour-stops/${id}`, { method: "DELETE" });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Config
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function getConfig(): Promise<Record<string, string>> {
+  return apiFetch("/api/config");
+}
+
+export async function getConfigValue(key: string): Promise<string | null> {
+  try {
+    const result = await apiFetch<{ key: string; value: string }>(`/api/config/${key}`);
+    return result.value;
+  } catch {
+    return null;
+  }
+}
+
+export async function setConfigValue(key: string, value: string): Promise<void> {
+  await apiFetch(`/api/config/${key}`, {
+    method: "PUT",
+    body: JSON.stringify({ value }),
+  });
+}
+
+export async function deleteConfigValue(key: string): Promise<void> {
+  await apiFetch(`/api/config/${key}`, { method: "DELETE" });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Persona Config (stored in config table)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type PersonaConfig = {
+  robotName: string;
+  greeting: string;
+  personality: string;
+  voiceSpeed: number;
+  voicePitch: number;
+  language: string;
+};
+
+export async function getPersonaConfig(): Promise<PersonaConfig | null> {
+  const value = await getConfigValue("persona");
+  if (!value) return null;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+export async function savePersonaConfig(config: PersonaConfig): Promise<void> {
+  await setConfigValue("persona", JSON.stringify(config));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Company Config (stored in config table)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type CompanyConfig = {
+  name: string;
+  logo: string;
+  address: string;
+  phone: string;
+  email: string;
+};
+
+export async function getCompanyConfig(): Promise<CompanyConfig | null> {
+  const value = await getConfigValue("company");
+  if (!value) return null;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+export async function saveCompanyConfig(config: CompanyConfig): Promise<void> {
+  await setConfigValue("company", JSON.stringify(config));
+}

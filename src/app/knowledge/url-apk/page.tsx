@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { useCollection } from "@/lib/useFirestore";
 import { Collections } from "@/lib/firestore";
-import { Timestamp } from "firebase/firestore";
 
 type UrlAppItem = {
   id: string;
@@ -25,8 +24,8 @@ type UrlAppItem = {
   urlAddress: string;
   redirectType: "URL";
   learningStatus: "Learned";
-  createdAt?: Timestamp;
-  updatedAt?: Timestamp;
+  createdAt?: number;
+  updatedAt?: number;
 };
 
 const PAGE_SIZE = 10;
@@ -51,7 +50,7 @@ const emptyForm: UrlAppForm = {
   urlAddress: "",
 };
 
-function formatDateTime(ts?: Timestamp) {
+function formatDateTime(ts?: number) {
   if (!ts) {
     return "-";
   }
@@ -64,7 +63,7 @@ function formatDateTime(ts?: Timestamp) {
     minute: "2-digit",
     second: "2-digit",
     hour12: false,
-  }).format(ts.toDate());
+  }).format(new Date(ts));
 }
 
 function normalizeCommand(value: string) {
@@ -93,8 +92,8 @@ export default function UrlAndApkPage() {
 
   const orderedItems = useMemo(() => {
     return [...fsItems].sort((a, b) => {
-      const aTs = a.updatedAt?.toMillis() ?? a.createdAt?.toMillis() ?? 0;
-      const bTs = b.updatedAt?.toMillis() ?? b.createdAt?.toMillis() ?? 0;
+      const aTs = a.updatedAt ?? a.createdAt ?? 0;
+      const bTs = b.updatedAt ?? b.createdAt ?? 0;
       return bTs - aTs;
     });
   }, [fsItems]);

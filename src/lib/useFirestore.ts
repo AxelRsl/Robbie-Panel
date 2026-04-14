@@ -8,9 +8,9 @@ import {
   updateDocument,
   deleteDocument,
   setDocument,
-} from "./firestore";
+} from "./dataApi";
 
-// ─── Hook for a Firestore collection (real-time) ────────────────────
+// ─── Hook for a collection (polling-based) ────────────────────
 
 export function useCollection<T extends { id: string }>(
   path: string,
@@ -51,7 +51,7 @@ export function useCollection<T extends { id: string }>(
   return { items, loading, add, update, remove };
 }
 
-// ─── Hook for a single Firestore document (real-time) ───────────────
+// ─── Hook for a single document (polling-based) ───────────────
 
 export function useDocument<T>(path: string) {
   const [data, setData] = useState<T | null>(null);

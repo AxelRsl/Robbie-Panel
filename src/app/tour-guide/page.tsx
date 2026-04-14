@@ -33,7 +33,7 @@ import {
   Target,
 } from "lucide-react";
 import { useCollection } from "@/lib/useFirestore";
-import { Collections, addDocument, updateDocument, deleteDocument } from "@/lib/firestore";
+import { Collections, addDocument, updateDocument, deleteDocument } from "@/lib/dataApi";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -153,7 +153,7 @@ export default function TourGuidePage() {
 
   if (view === "list") {
     return (
-      <div className="max-w-6xl">
+      <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
