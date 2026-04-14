@@ -58,9 +58,9 @@ export default function CorporateInfoPage() {
   return (
     <div className="max-w-6xl">
       {/* Company Info */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 mb-6">
         <div className="grid grid-cols-1 gap-3 text-sm">
-          <InfoRow label="Company Name" value="Lidd_Greeting bot" />
+          <InfoRow label="Company Name" value="R.O.B.B.I.E Nova" />
           <InfoRow label="Address" value="Álvaro Obregón 140, Cuernavaca, Morelos" />
           <InfoRow label="Industry" value="minDR" />
           <InfoRow label="Super Admin" value="Hector Martinez" />
@@ -69,13 +69,13 @@ export default function CorporateInfoPage() {
       </div>
 
       {/* Robots Section */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold text-slate-800">
+            <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">
               Robots
             </h2>
-            <span className="text-sm text-pink-600 font-medium">
+            <span className="text-sm text-pink-600 dark:text-pink-400 font-medium">
               {robots.length}
             </span>
           </div>
@@ -89,7 +89,7 @@ export default function CorporateInfoPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500 font-medium">
+              <tr className="border-b border-slate-200 dark:border-slate-700 text-left text-slate-500 font-medium">
                 <th className="py-3 px-3 w-12">No</th>
                 <th className="py-3 px-3">Type</th>
                 <th className="py-3 px-3">Name</th>
@@ -105,20 +105,20 @@ export default function CorporateInfoPage() {
               {robots.map((robot) => (
                 <tr
                   key={robot.id}
-                  className="border-b border-slate-100 hover:bg-slate-50 transition-colors"
+                  className="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
                 >
-                  <td className="py-3 px-3 text-slate-500">{robot.id}</td>
-                  <td className="py-3 px-3 text-slate-700">{robot.type}</td>
-                  <td className="py-3 px-3 text-pink-600 font-medium">
+                  <td className="py-3 px-3 text-slate-500 dark:text-slate-400">{robot.id}</td>
+                  <td className="py-3 px-3 text-slate-700 dark:text-slate-300">{robot.type}</td>
+                  <td className="py-3 px-3 text-pink-600 dark:text-pink-400 font-medium">
                     {robot.name}
                   </td>
-                  <td className="py-3 px-3 text-slate-600 font-mono text-xs">
+                  <td className="py-3 px-3 text-slate-600 dark:text-slate-400 font-mono text-xs">
                     {robot.serialNumber}
                   </td>
-                  <td className="py-3 px-3 text-slate-600 text-xs">
+                  <td className="py-3 px-3 text-slate-600 dark:text-slate-400 text-xs">
                     {robot.version}
                   </td>
-                  <td className="py-3 px-3 text-slate-600">{robot.activatedOn}</td>
+                  <td className="py-3 px-3 text-slate-600 dark:text-slate-400">{robot.activatedOn}</td>
                   <td className="py-3 px-3">
                     <button className="text-slate-400 hover:text-pink-600 transition-colors">
                       <Pencil size={15} />
@@ -151,8 +151,8 @@ export default function CorporateInfoPage() {
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="text-slate-500 w-36">{label}:</span>
-      <span className="text-slate-800 font-medium">{value}</span>
+      <span className="text-slate-500 dark:text-slate-400 w-36">{label}:</span>
+      <span className="text-slate-800 dark:text-slate-100 font-medium">{value}</span>
     </div>
   );
 }

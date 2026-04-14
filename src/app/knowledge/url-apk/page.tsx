@@ -242,9 +242,9 @@ export default function UrlAndApkPage() {
 
   return (
     <div className="max-w-7xl">
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-        <div className="px-4 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-slate-900">
+      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm">
+        <div className="px-4 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-slate-900 dark:text-slate-100">
             <Globe size={20} className="text-pink-600" />
             <h1 className="text-[30px] leading-none font-semibold">Website & Third-party APK</h1>
           </div>
@@ -259,8 +259,8 @@ export default function UrlAndApkPage() {
 
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200">
-              <tr className="text-left text-slate-600">
+            <thead className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
+              <tr className="text-left text-slate-600 dark:text-slate-300">
                 <th className="px-4 py-3 font-semibold">Function Name</th>
                 <th className="px-4 py-3 font-semibold">Function Command</th>
                 <th className="px-4 py-3 font-semibold">Redirect Type</th>
@@ -280,11 +280,11 @@ export default function UrlAndApkPage() {
                 </tr>
               ) : (
                 pagedItems.map((item) => (
-                  <tr key={item.id} className="border-b border-slate-100 last:border-b-0 align-top">
-                    <td className="px-4 py-4 font-medium text-slate-900">{item.functionName}</td>
-                    <td className="px-4 py-4 text-slate-700">{item.functionCommands.join(", ")}</td>
-                    <td className="px-4 py-4 text-slate-700">{item.redirectType}</td>
-                    <td className="px-4 py-4 text-slate-700">{item.screenScalePercent}%</td>
+                  <tr key={item.id} className="border-b border-slate-100 dark:border-slate-700 last:border-b-0 align-top">
+                    <td className="px-4 py-4 font-medium text-slate-900 dark:text-slate-100">{item.functionName}</td>
+                    <td className="px-4 py-4 text-slate-700 dark:text-slate-300">{item.functionCommands.join(", ")}</td>
+                    <td className="px-4 py-4 text-slate-700 dark:text-slate-300">{item.redirectType}</td>
+                    <td className="px-4 py-4 text-slate-700 dark:text-slate-300">{item.screenScalePercent}%</td>
                     <td className="px-4 py-4">
                       <a
                         href={item.urlAddress}
@@ -296,11 +296,11 @@ export default function UrlAndApkPage() {
                       </a>
                     </td>
                     <td className="px-4 py-4">
-                      <span className="inline-flex items-center rounded px-2 py-0.5 text-xs bg-green-50 text-green-700 border border-green-200">
+                      <span className="inline-flex items-center rounded px-2 py-0.5 text-xs bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800">
                         {item.learningStatus}
                       </span>
                     </td>
-                    <td className="px-4 py-4 text-slate-700">{formatDateTime(item.updatedAt ?? item.createdAt)}</td>
+                    <td className="px-4 py-4 text-slate-700 dark:text-slate-300">{formatDateTime(item.updatedAt ?? item.createdAt)}</td>
                     <td className="px-4 py-4">
                       <div className="flex items-center justify-end gap-2">
                         <button
@@ -326,7 +326,7 @@ export default function UrlAndApkPage() {
           </table>
         </div>
 
-        <div className="px-4 py-3 flex items-center justify-end gap-3 border-t border-slate-200 bg-white">
+        <div className="px-4 py-3 flex items-center justify-end gap-3 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
           <button
             onClick={goPrevPage}
             disabled={currentPage === 1}
@@ -346,15 +346,15 @@ export default function UrlAndApkPage() {
           >
             <ChevronRight size={18} />
           </button>
-          <span className="text-sm text-slate-600">{PAGE_SIZE} / page</span>
+          <span className="text-sm text-slate-600 dark:text-slate-400">{PAGE_SIZE} / page</span>
         </div>
       </div>
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-start justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl bg-white rounded-xl shadow-xl border border-slate-200 mt-8">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-2xl font-semibold text-slate-900">Create URL App</h2>
+          <div className="w-full max-w-2xl bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 mt-8">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+              <h2 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">Create URL App</h2>
               <button onClick={resetModal} className="text-slate-400 hover:text-slate-600">
                 <X size={20} />
               </button>
@@ -362,14 +362,14 @@ export default function UrlAndApkPage() {
 
             <div className="px-5 py-4 space-y-4">
               <div>
-                <label className="block text-sm text-slate-700 mb-1">
+                <label className="block text-sm text-slate-700 dark:text-slate-300 mb-1">
                   <span className="text-red-500">*</span> Function Name
                 </label>
                 <input
                   value={form.functionName}
                   onChange={(e) => setForm((prev) => ({ ...prev, functionName: e.target.value }))}
                   placeholder="Please enter function name"
-                  className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm"
+                  className="w-full border border-slate-300 dark:border-slate-600 rounded-md px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                 />
                 {errors.functionName && (
                   <p className="text-xs text-red-600 mt-1">{errors.functionName}</p>
@@ -377,7 +377,7 @@ export default function UrlAndApkPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-slate-700 mb-1">
+                <label className="block text-sm text-slate-700 dark:text-slate-300 mb-1">
                   <span className="text-red-500">*</span> Function Command
                 </label>
                 <div className="flex items-center gap-2">
@@ -393,12 +393,12 @@ export default function UrlAndApkPage() {
                       }
                     }}
                     placeholder="Enter a function command, e.g.: open settings"
-                    className="flex-1 border border-slate-300 rounded-md px-3 py-2 text-sm"
+                    className="flex-1 border border-slate-300 dark:border-slate-600 rounded-md px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                   />
                   <button
                     type="button"
                     onClick={addCommand}
-                    className="px-3 py-2 text-sm rounded-md border border-slate-300 hover:bg-slate-50"
+                    className="px-3 py-2 text-sm rounded-md border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
                   >
                     + Add
                   </button>
@@ -408,7 +408,7 @@ export default function UrlAndApkPage() {
                     {form.functionCommands.map((command) => (
                       <span
                         key={command}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-100 text-slate-700 text-xs"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs"
                       >
                         {command}
                         <button
@@ -430,7 +430,7 @@ export default function UrlAndApkPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-slate-700 mb-1">Broadcast Statement</label>
+                <label className="block text-sm text-slate-700 dark:text-slate-300 mb-1">Broadcast Statement</label>
                 <textarea
                   value={form.broadcastStatement}
                   onChange={(e) =>
@@ -438,15 +438,15 @@ export default function UrlAndApkPage() {
                   }
                   rows={3}
                   placeholder="Enter broadcast statement, e.g.: Opening settings for you"
-                  className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm"
+                  className="w-full border border-slate-300 dark:border-slate-600 rounded-md px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                 />
                 <p className="text-xs text-slate-500 text-right">
                   {form.broadcastStatement.length} / 200
                 </p>
               </div>
 
-              <label className="flex items-center justify-between gap-3 border border-slate-200 rounded-md px-3 py-2">
-                <span className="text-sm text-slate-700">
+              <label className="flex items-center justify-between gap-3 border border-slate-200 dark:border-slate-600 rounded-md px-3 py-2">
+                <span className="text-sm text-slate-700 dark:text-slate-300">
                   Voice is disabled while webpage is displayed (only supported V1.9 and above)
                 </span>
                 <input
@@ -463,7 +463,7 @@ export default function UrlAndApkPage() {
               </label>
 
               <div>
-                <label className="block text-sm text-slate-700 mb-1">
+                <label className="block text-sm text-slate-700 dark:text-slate-300 mb-1">
                   <span className="text-red-500">*</span> Screen Scale Percent (%)
                 </label>
                 <input
@@ -472,7 +472,7 @@ export default function UrlAndApkPage() {
                     setForm((prev) => ({ ...prev, screenScalePercent: e.target.value }))
                   }
                   placeholder="Please enter screen scale percent, e.g. 100 means 100%"
-                  className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm"
+                  className="w-full border border-slate-300 dark:border-slate-600 rounded-md px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                 />
                 {errors.screenScalePercent && (
                   <p className="text-xs text-red-600 mt-1">{errors.screenScalePercent}</p>
@@ -480,14 +480,14 @@ export default function UrlAndApkPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-slate-700 mb-1">
+                <label className="block text-sm text-slate-700 dark:text-slate-300 mb-1">
                   <span className="text-red-500">*</span> URL Address
                 </label>
                 <input
                   value={form.urlAddress}
                   onChange={(e) => setForm((prev) => ({ ...prev, urlAddress: e.target.value }))}
                   placeholder="Please enter URL, e.g. https://example.com"
-                  className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm"
+                  className="w-full border border-slate-300 dark:border-slate-600 rounded-md px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                 />
                 {errors.urlAddress && (
                   <p className="text-xs text-red-600 mt-1">{errors.urlAddress}</p>
@@ -495,11 +495,11 @@ export default function UrlAndApkPage() {
               </div>
             </div>
 
-            <div className="px-5 py-4 border-t border-slate-200 flex items-center justify-end gap-2">
+            <div className="px-5 py-4 border-t border-slate-200 dark:border-slate-700 flex items-center justify-end gap-2">
               <button
                 onClick={resetModal}
                 disabled={saving}
-                className="px-4 py-2 rounded-md border border-slate-300 text-slate-700 text-sm hover:bg-slate-50"
+                className="px-4 py-2 rounded-md border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 text-sm hover:bg-slate-50 dark:hover:bg-slate-700"
               >
                 Cancel
               </button>

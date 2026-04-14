@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── Expo easing for view transitions ── */
+:root {
+  --expo-out: linear(
+    0 0%, 0.1684 2.66%, 0.3165 5.49%, 0.446 8.52%,
+    0.5581 11.78%, 0.6535 15.29%, 0.7341 19.11%,
+    0.8011 23.3%, 0.8557 27.93%, 0.8962 32.68%,
+    0.9283 38.01%, 0.9529 44.08%, 0.9711 51.14%,
+    0.9833 59.06%, 0.9915 68.74%, 1 100%
+  );
+}
+
+/* ── Light mode tokens ── */
 :root {
   --sidebar-bg: #0F172A;
   --sidebar-hover: #1E293B;
@@ -18,20 +32,85 @@
   --surface-alt: #F1F5F9;
 }
 
+/* ── Dark mode tokens ── */
+.dark {
+  --sidebar-bg: #0F172A;
+  --sidebar-hover: #1E293B;
+  --sidebar-active: #334155;
+  --header-bg: #1E293B;
+  --header-text: #F1F5F9;
+  --border-color: #334155;
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --accent: #F472B6;
+  --accent-hover: #EC4899;
+  --success: #34D399;
+  --warning: #FBBF24;
+  --error: #F87171;
+  --surface: #0F172A;
+  --surface-alt: #1E293B;
+}
+
 body {
   font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--surface);
+  color: var(--text-primary);
+  transition: background-color 0s, color 0s;
 }
 
 .input-field {
   width: 100%;
-  border: 1px solid #E2E8F0;
+  border: 1px solid var(--border-color);
   border-radius: 0.5rem;
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
   outline: none;
   transition: box-shadow 0.15s, border-color 0.15s;
+  background-color: var(--header-bg);
+  color: var(--text-primary);
 }
 .input-field:focus {
-  border-color: #DB2777;
+  border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(219, 39, 119, 0.2);
+}
+
+/* ── View Transition: Polygon effect ── */
+::view-transition-group(root) {
+  animation-duration: 0.7s;
+  animation-timing-function: var(--expo-out);
+}
+
+::view-transition-new(root) {
+  animation-name: reveal-light;
+  animation-fill-mode: both;
+}
+
+::view-transition-old(root),
+.dark::view-transition-old(root) {
+  animation: none;
+  animation-fill-mode: both;
+  z-index: -1;
+}
+
+.dark::view-transition-new(root) {
+  animation-name: reveal-dark;
+  animation-fill-mode: both;
+}
+
+@keyframes reveal-dark {
+  from {
+    clip-path: polygon(50% -71%, -50% 71%, -50% 71%, 50% -71%);
+  }
+  to {
+    clip-path: polygon(50% -71%, -50% 71%, 50% 171%, 171% 50%);
+  }
+}
+
+@keyframes reveal-light {
+  from {
+    clip-path: polygon(171% 50%, 50% 171%, 50% 171%, 171% 50%);
+  }
+  to {
+    clip-path: polygon(171% 50%, 50% 171%, -50% 71%, 50% -71%);
+  }
 }

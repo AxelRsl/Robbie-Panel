@@ -130,11 +130,11 @@ export function Sidebar() {
   const isActive = (href?: string) => href && pathname === href;
 
   return (
-    <aside className="w-56 bg-gradient-to-b from-[#FDE7F7] via-[#F9D4F4] to-[#F3BFEF] text-[#4C1F54] flex flex-col h-screen overflow-hidden border-r border-white/60 shadow-xl">
+    <aside className="w-56 bg-gradient-to-b from-[#FDE7F7] via-[#F9D4F4] to-[#F3BFEF] dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 text-[#4C1F54] dark:text-slate-200 flex flex-col h-screen overflow-hidden border-r border-white/60 dark:border-slate-700 shadow-xl">
       {/* Logo */}
-      <div className="px-4 py-5 border-b border-white/60">
+      <div className="px-4 py-5 border-b border-white/60 dark:border-slate-700">
         <h1 className="text-lg font-semibold tracking-wide">Ikal Robotics</h1>
-        <p className="text-xs text-[#5E2751]/70">Robot Platform</p>
+        <p className="text-xs text-[#5E2751]/70 dark:text-slate-400">Robot Platform</p>
       </div>
 
       {/* Menu */}
@@ -149,8 +149,8 @@ export function Sidebar() {
                   onClick={() => toggleExpand(item.label)}
                   className={`w-full flex items-center gap-2 px-4 py-2.5 rounded-lg transition-colors ${
                     childActive
-                      ? "bg-white/80 text-[#C3197F] shadow-inner"
-                      : "text-[#5E2751]/80 hover:bg-white/60"
+                      ? "bg-white/80 dark:bg-pink-600/20 text-[#C3197F] dark:text-pink-300 shadow-inner dark:shadow-none"
+                      : "text-[#5E2751]/80 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-white/10"
                   }`}
                 >
                   {item.icon}
@@ -169,11 +169,11 @@ export function Sidebar() {
                         href={child.href}
                         className={`flex items-center gap-2 px-4 py-2 text-xs rounded-lg transition-colors ${
                           pathname === child.href
-                            ? "bg-white text-[#C3197F] font-semibold shadow-inner"
-                            : "text-[#5E2751]/70 hover:bg-white/60"
+                            ? "bg-white dark:bg-pink-600/20 text-[#C3197F] dark:text-pink-300 font-semibold shadow-inner dark:shadow-none"
+                            : "text-[#5E2751]/70 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-white/10"
                         }`}
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#E11D74]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#E11D74] dark:bg-pink-400" />
                         {child.label}
                       </Link>
                     ))}
@@ -189,8 +189,8 @@ export function Sidebar() {
               href={item.href!}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-lg transition-colors relative ${
                 isActive(item.href)
-                  ? "bg-white text-[#C3197F] font-semibold shadow-inner before:absolute before:left-1 before:top-1 before:bottom-1 before:w-[3px] before:bg-[#E11D74] before:rounded-full"
-                  : "text-[#5E2751]/80 hover:bg-white/60"
+                  ? "bg-white dark:bg-pink-600/20 text-[#C3197F] dark:text-pink-300 font-semibold shadow-inner dark:shadow-none before:absolute before:left-1 before:top-1 before:bottom-1 before:w-[3px] before:bg-[#E11D74] dark:before:bg-pink-400 before:rounded-full"
+                  : "text-[#5E2751]/80 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-white/10"
               }`}
             >
               {item.icon}

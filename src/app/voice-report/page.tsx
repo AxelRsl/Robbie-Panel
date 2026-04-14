@@ -56,8 +56,8 @@ export default function VoiceReportPage() {
     <div className="max-w-6xl">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <Mic className="text-pink-600" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800">Voice Report</h1>
+          <Mic className="text-pink-600 dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Voice Report</h1>
         </div>
         <select value={period} onChange={(e) => setPeriod(e.target.value)} className="input-field w-auto">
           <option value="today">Today</option>
@@ -76,8 +76,8 @@ export default function VoiceReportPage() {
 
       <div className="grid grid-cols-3 gap-4 mb-6">
         {/* Mini bar chart */}
-        <div className="col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-          <h3 className="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <div className="col-span-2 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-5">
+          <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
             <TrendingUp size={16} className="text-pink-600" /> Daily Conversations (Last 14 days)
           </h3>
           <div className="flex items-end gap-1.5 h-32">
@@ -95,16 +95,16 @@ export default function VoiceReportPage() {
         </div>
 
         {/* Top Questions */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-          <h3 className="text-sm font-semibold text-slate-800 mb-3">Top Questions</h3>
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-5">
+          <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">Top Questions</h3>
           <div className="space-y-2">
             {stats.topQuestions.slice(0, 6).map((q, i) => (
               <div key={i} className="flex items-center gap-2">
                 <span className="text-xs text-slate-400 w-4 text-right">{i + 1}</span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-slate-700 truncate">{q.question}</p>
+                  <p className="text-xs text-slate-700 dark:text-slate-300 truncate">{q.question}</p>
                 </div>
-                <span className="text-xs font-medium text-pink-600 flex-shrink-0">{q.count}</span>
+                <span className="text-xs font-medium text-pink-600 dark:text-pink-400 flex-shrink-0">{q.count}</span>
               </div>
             ))}
           </div>
@@ -112,16 +112,16 @@ export default function VoiceReportPage() {
       </div>
 
       {/* Conversation Logs */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200">
-        <div className="px-5 py-4 border-b border-slate-200">
-          <h3 className="text-sm font-semibold text-slate-800">Recent Conversations</h3>
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+          <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Recent Conversations</h3>
         </div>
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-slate-100 dark:divide-slate-700">
           {logs.map((log) => (
-            <div key={log.id} className="px-5 py-3 hover:bg-slate-50 transition-colors">
+            <div key={log.id} className="px-5 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
               <div className="flex items-center gap-3 mb-1.5">
                 <span className="text-xs font-mono text-slate-400">{log.timestamp}</span>
-                <span className="text-xs bg-pink-50 text-pink-600 px-1.5 py-0.5 rounded">{log.robot}</span>
+                <span className="text-xs bg-pink-50 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400 px-1.5 py-0.5 rounded">{log.robot}</span>
                 <span className="text-xs text-slate-400">{log.duration}</span>
                 {log.resolved ? (
                   <ThumbsUp size={12} className="text-green-500" />
@@ -130,8 +130,8 @@ export default function VoiceReportPage() {
                 )}
               </div>
               <div className="ml-12 space-y-1">
-                <p className="text-sm text-slate-800"><span className="text-slate-400 text-xs mr-1">Q:</span>{log.question}</p>
-                <p className="text-sm text-slate-500"><span className="text-slate-400 text-xs mr-1">A:</span>{log.answer}</p>
+                <p className="text-sm text-slate-800 dark:text-slate-200"><span className="text-slate-400 text-xs mr-1">Q:</span>{log.question}</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400"><span className="text-slate-400 text-xs mr-1">A:</span>{log.answer}</p>
               </div>
             </div>
           ))}
@@ -143,18 +143,18 @@ export default function VoiceReportPage() {
 
 function StatCard({ icon, label, value, color }: { icon: React.ReactNode; label: string; value: string; color: string }) {
   const colors: Record<string, string> = {
-    blue: "bg-pink-50 text-pink-600",
-    green: "bg-green-50 text-green-600",
-    purple: "bg-purple-50 text-purple-600",
-    orange: "bg-orange-50 text-orange-600",
+    blue: "bg-pink-50 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400",
+    green: "bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400",
+    purple: "bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400",
+    orange: "bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400",
   };
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+    <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4">
       <div className="flex items-center gap-3">
         <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${colors[color]}`}>{icon}</div>
         <div>
-          <p className="text-2xl font-bold text-slate-800">{value}</p>
-          <p className="text-xs text-slate-500">{label}</p>
+          <p className="text-2xl font-bold text-slate-800 dark:text-slate-100">{value}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
         </div>
       </div>
     </div>

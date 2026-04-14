@@ -214,9 +214,9 @@ export default function RetailPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <ShoppingCart className="text-pink-600" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800">Retail Mode</h1>
-          <span className="text-sm text-slate-500">
+          <ShoppingCart className="text-pink-600 dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Retail Mode</h1>
+          <span className="text-sm text-slate-500 dark:text-slate-400">
             {products.length} products
           </span>
         </div>
@@ -239,7 +239,7 @@ export default function RetailPage() {
       </div>
 
       {/* Search + Filters */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4">
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 mb-4">
         <div className="flex items-center gap-4">
           <div className="flex-1 relative">
             <Search
@@ -247,7 +247,7 @@ export default function RetailPage() {
               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             />
             <input
-              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+              className="w-full pl-9 pr-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
               placeholder="Search products..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -261,7 +261,7 @@ export default function RetailPage() {
                 className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                   activeCategory === cat
                     ? "bg-pink-600 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
                 }`}
               >
                 {cat}
@@ -276,13 +276,13 @@ export default function RetailPage() {
         {filtered.map((product) => (
           <div
             key={product.id}
-            className={`bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden ${
+            className={`bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden ${
               !product.inStock ? "opacity-60" : ""
             }`}
           >
             {/* Image placeholder */}
-            <div className="h-36 bg-gradient-to-br from-slate-100 to-slate-50 flex items-center justify-center relative">
-              <ImageIcon size={40} className="text-slate-300" />
+            <div className="h-36 bg-gradient-to-br from-slate-100 to-slate-50 dark:from-slate-700 dark:to-slate-800 flex items-center justify-center relative">
+              <ImageIcon size={40} className="text-slate-300 dark:text-slate-500" />
               {product.discount > 0 && (
                 <span className="absolute top-2 right-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded">
                   -{product.discount}%
@@ -299,7 +299,7 @@ export default function RetailPage() {
             {editing === product.id && editForm ? (
               <div className="p-4 space-y-2">
                 <input
-                  className="w-full border border-slate-300 rounded px-2 py-1 text-sm"
+                  className="w-full border border-slate-300 dark:border-slate-600 rounded px-2 py-1 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                   value={editForm.name}
                   onChange={(e) =>
                     setEditForm({ ...editForm, name: e.target.value })
@@ -308,7 +308,7 @@ export default function RetailPage() {
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <select
-                    className="border border-slate-300 rounded px-2 py-1 text-sm"
+                    className="border border-slate-300 dark:border-slate-600 rounded px-2 py-1 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                     value={editForm.category}
                     onChange={(e) =>
                       setEditForm({ ...editForm, category: e.target.value })
@@ -323,7 +323,7 @@ export default function RetailPage() {
                       ))}
                   </select>
                   <input
-                    className="border border-slate-300 rounded px-2 py-1 text-sm"
+                    className="border border-slate-300 dark:border-slate-600 rounded px-2 py-1 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                     type="number"
                     value={editForm.price}
                     onChange={(e) =>
@@ -337,7 +337,7 @@ export default function RetailPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <input
-                    className="border border-slate-300 rounded px-2 py-1 text-sm"
+                    className="border border-slate-300 dark:border-slate-600 rounded px-2 py-1 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                     type="number"
                     value={editForm.discount}
                     onChange={(e) =>
@@ -363,7 +363,7 @@ export default function RetailPage() {
                   </label>
                 </div>
                 <textarea
-                  className="w-full border border-slate-300 rounded px-2 py-1 text-sm"
+                  className="w-full border border-slate-300 dark:border-slate-600 rounded px-2 py-1 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                   rows={2}
                   value={editForm.description}
                   onChange={(e) =>
@@ -386,7 +386,7 @@ export default function RetailPage() {
                       setEditing(null);
                       setEditForm(null);
                     }}
-                    className="p-1.5 text-slate-400 hover:bg-slate-100 rounded"
+                    className="p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded"
                   >
                     <X size={16} />
                   </button>
@@ -395,7 +395,7 @@ export default function RetailPage() {
             ) : (
               <div className="p-4">
                 <div className="flex items-start justify-between mb-1">
-                  <h3 className="text-sm font-semibold text-slate-800 leading-snug">
+                  <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-snug">
                     {product.name}
                   </h3>
                   <div className="flex items-center gap-1 ml-2 flex-shrink-0">
@@ -414,11 +414,11 @@ export default function RetailPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="text-xs bg-pink-50 text-pink-600 px-2 py-0.5 rounded">
+                  <span className="text-xs bg-pink-50 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400 px-2 py-0.5 rounded">
                     {product.category}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mb-3 line-clamp-2">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-3 line-clamp-2">
                   {product.description}
                 </p>
                 <div className="flex items-center gap-2">
@@ -436,7 +436,7 @@ export default function RetailPage() {
                       </span>
                     </>
                   ) : (
-                    <span className="text-sm font-bold text-slate-800">
+                    <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
                       ${product.price}
                     </span>
                   )}

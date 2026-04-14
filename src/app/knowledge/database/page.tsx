@@ -131,9 +131,9 @@ export default function KnowledgeDatabasePage() {
     <div className="max-w-6xl">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <MessageSquareText className="text-pink-600" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800">Q&A Database</h1>
-          <span className="text-sm text-slate-500">{qaList.length} pares</span>
+          <MessageSquareText className="text-pink-600 dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Q&A Database</h1>
+          <span className="text-sm text-slate-500 dark:text-slate-400">{qaList.length} pares</span>
         </div>
         <button
           onClick={handleAdd}
@@ -144,7 +144,7 @@ export default function KnowledgeDatabasePage() {
         </button>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4">
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 mb-4">
         <div className="flex items-center gap-4">
           <div className="flex-1 relative">
             <Search
@@ -152,7 +152,7 @@ export default function KnowledgeDatabasePage() {
               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             />
             <input
-              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-pink-500"
+              className="w-full pl-9 pr-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-pink-500"
               placeholder="Buscar en Q&A..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -166,7 +166,7 @@ export default function KnowledgeDatabasePage() {
                 className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                   activeCategory === cat
                     ? "bg-pink-600 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
                 }`}
               >
                 {cat}
@@ -176,13 +176,13 @@ export default function KnowledgeDatabasePage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 divide-y divide-slate-100">
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700">
         {filtered.map((qa) => (
-          <div key={qa.id} className={editing === qa.id ? "bg-pink-50" : ""}>
+          <div key={qa.id} className={editing === qa.id ? "bg-pink-50 dark:bg-pink-900/20" : ""}>
             {editing === qa.id && editForm ? (
               <div className="p-4 space-y-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-slate-500 w-16">Categoría</span>
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 w-16">Categoría</span>
                   <select
                     className="border border-slate-300 rounded px-2 py-1 text-sm flex-1"
                     value={editForm.category}
@@ -208,18 +208,18 @@ export default function KnowledgeDatabasePage() {
                   </label>
                 </div>
                 <div>
-                  <span className="text-xs font-medium text-slate-500 mb-1 block">Pregunta</span>
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 block">Pregunta</span>
                   <input
-                    className="w-full border border-slate-300 rounded px-3 py-2 text-sm"
+                    className="w-full border border-slate-300 dark:border-slate-600 rounded px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                     value={editForm.question}
                     onChange={(e) => setEditForm({ ...editForm, question: e.target.value })}
                     placeholder="Ingresa la pregunta"
                   />
                 </div>
                 <div>
-                  <span className="text-xs font-medium text-slate-500 mb-1 block">Respuesta</span>
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 block">Respuesta</span>
                   <textarea
-                    className="w-full border border-slate-300 rounded px-3 py-2 text-sm"
+                    className="w-full border border-slate-300 dark:border-slate-600 rounded px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                     rows={3}
                     value={editForm.answer}
                     onChange={(e) => setEditForm({ ...editForm, answer: e.target.value })}
@@ -238,7 +238,7 @@ export default function KnowledgeDatabasePage() {
                       setEditing(null);
                       setEditForm(null);
                     }}
-                    className="px-3 py-1.5 bg-slate-200 text-slate-600 text-sm rounded hover:bg-slate-300 flex items-center gap-1"
+                    className="px-3 py-1.5 bg-slate-200 dark:bg-slate-600 text-slate-600 dark:text-slate-200 text-sm rounded hover:bg-slate-300 dark:hover:bg-slate-500 flex items-center gap-1"
                   >
                     <X size={14} /> Cancel
                   </button>
@@ -259,19 +259,19 @@ export default function KnowledgeDatabasePage() {
                       <ChevronRight size={16} />
                     )}
                   </button>
-                  <span className="text-xs bg-pink-50 text-pink-600 px-2 py-0.5 rounded">
+                  <span className="text-xs bg-pink-50 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400 px-2 py-0.5 rounded">
                     {qa.category}
                   </span>
                   <span
                     className={`text-xs px-2 py-0.5 rounded ${
                       qa.enabled
-                        ? "bg-green-50 text-green-700"
-                        : "bg-slate-100 text-slate-600"
+                        ? "bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400"
+                        : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400"
                     }`}
                   >
                     {qa.enabled ? "Activo" : "Inactivo"}
                   </span>
-                  <p className="text-sm font-medium text-slate-800 flex-1">
+                  <p className="text-sm font-medium text-slate-800 dark:text-slate-100 flex-1">
                     {qa.question || (
                       <span className="italic text-slate-400">Pregunta vacía</span>
                     )}
@@ -292,7 +292,7 @@ export default function KnowledgeDatabasePage() {
                   </div>
                 </div>
                 {expanded[qa.id] && (
-                  <div className="ml-8 mt-2 p-3 bg-slate-50 rounded text-sm text-slate-700 leading-relaxed">
+                  <div className="ml-8 mt-2 p-3 bg-slate-50 dark:bg-slate-700/50 rounded text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                     {qa.answer}
                   </div>
                 )}

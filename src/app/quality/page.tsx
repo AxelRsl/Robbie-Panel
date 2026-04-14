@@ -84,7 +84,7 @@ function getLastSeenText(lastSeen: any): string {
 
 function StatusBadge({ online }: { online: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${online ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${online ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400" : "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400"}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${online ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
       {online ? "Online" : "Offline"}
     </span>
@@ -94,7 +94,7 @@ function StatusBadge({ online }: { online: boolean }) {
 function MetricBar({ value, max = 100, color }: { value: number; max?: number; color: string }) {
   const pct = Math.min((value / max) * 100, 100);
   return (
-    <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+    <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
       <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
     </div>
   );
@@ -124,8 +124,8 @@ export default function QualityPage() {
     <div className="max-w-6xl">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <ShieldCheck className="text-pink-600" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800">Robot Quality Assurance</h1>
+          <ShieldCheck className="text-pink-600 dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Robot Quality Assurance</h1>
         </div>
         {loading && <Loader2 size={18} className="animate-spin text-pink-500" />}
         {!loading && robots.length > 0 && (
@@ -145,10 +145,10 @@ export default function QualityPage() {
 
       {/* Empty state */}
       {!loading && robots.length === 0 && (
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center">
-          <ShieldCheck size={40} className="text-slate-300 mx-auto mb-3" />
-          <p className="text-slate-500 text-sm">No robots reporting telemetry yet.</p>
-          <p className="text-slate-400 text-xs mt-1">Robots will appear here once they connect to Firebase.</p>
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-12 text-center">
+          <ShieldCheck size={40} className="text-slate-300 dark:text-slate-600 mx-auto mb-3" />
+          <p className="text-slate-500 dark:text-slate-400 text-sm">No robots reporting telemetry yet.</p>
+          <p className="text-slate-400 dark:text-slate-500 text-xs mt-1">Robots will appear here once they connect to Firebase.</p>
         </div>
       )}
 
@@ -157,12 +157,12 @@ export default function QualityPage() {
         {robots.map((robot) => {
           const { errors, warnings } = generateAlerts(robot);
           return (
-            <div key={robot.id} className={`bg-white rounded-xl shadow-sm border border-slate-200 p-5 ${!robot.online ? "opacity-70" : ""}`}>
+            <div key={robot.id} className={`bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-5 ${!robot.online ? "opacity-70" : ""}`}>
               {/* Header */}
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-800">{robot.name || robot.id}</h3>
-                  <p className="text-xs text-slate-500">{robot.type || "Unknown"} · {robot.version || "—"}</p>
+                  <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{robot.name || robot.id}</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{robot.type || "Unknown"} · {robot.version || "—"}</p>
                 </div>
                 <StatusBadge online={robot.online} />
               </div>
@@ -172,7 +172,7 @@ export default function QualityPage() {
                 <div>
                   <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
                     <span className="flex items-center gap-1"><Battery size={12} /> Battery</span>
-                    <span className="font-medium text-slate-700">{robot.battery ?? 0}%{robot.charging ? " ⚡" : ""}</span>
+                    <span className="font-medium text-slate-700 dark:text-slate-300">{robot.battery ?? 0}%{robot.charging ? " ⚡" : ""}</span>
                   </div>
                   <MetricBar value={robot.battery ?? 0} color={batteryColor(robot.battery ?? 0)} />
                 </div>
@@ -193,14 +193,14 @@ export default function QualityPage() {
                 <div>
                   <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
                     <span className="flex items-center gap-1"><Cpu size={12} /> CPU</span>
-                    <span className="font-medium text-slate-700">{robot.cpu ?? 0}%</span>
+                    <span className="font-medium text-slate-700 dark:text-slate-300">{robot.cpu ?? 0}%</span>
                   </div>
                   <MetricBar value={robot.cpu ?? 0} color={cpuColor(robot.cpu ?? 0)} />
                 </div>
                 <div>
                   <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
                     <span className="flex items-center gap-1"><HardDrive size={12} /> Memory</span>
-                    <span className="font-medium text-slate-700">{robot.memory ?? 0}%</span>
+                    <span className="font-medium text-slate-700 dark:text-slate-300">{robot.memory ?? 0}%</span>
                   </div>
                   <MetricBar value={robot.memory ?? 0} color={cpuColor(robot.memory ?? 0)} />
                 </div>
@@ -217,12 +217,12 @@ export default function QualityPage() {
               {(errors.length > 0 || warnings.length > 0) && (
                 <div className="space-y-1">
                   {errors.map((e, i) => (
-                    <div key={i} className="flex items-center gap-2 text-xs text-red-600 bg-red-50 px-2 py-1 rounded">
+                    <div key={i} className="flex items-center gap-2 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30 px-2 py-1 rounded">
                       <XCircle size={12} /> {e}
                     </div>
                   ))}
                   {warnings.map((w, i) => (
-                    <div key={i} className="flex items-center gap-2 text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded">
+                    <div key={i} className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 px-2 py-1 rounded">
                       <AlertTriangle size={12} /> {w}
                     </div>
                   ))}
@@ -238,18 +238,18 @@ export default function QualityPage() {
 
 function SummaryCard({ label, value, sub, icon, color }: { label: string; value: string; sub: string; icon: React.ReactNode; color: string }) {
   const colors: Record<string, string> = {
-    blue: "bg-pink-50 text-pink-600",
-    green: "bg-emerald-50 text-emerald-600",
-    yellow: "bg-amber-50 text-amber-600",
-    red: "bg-red-50 text-red-600",
+    blue: "bg-pink-50 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400",
+    green: "bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400",
+    yellow: "bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400",
+    red: "bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400",
   };
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+    <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4">
       <div className="flex items-center gap-3">
         <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${colors[color]}`}>{icon}</div>
         <div>
-          <p className="text-2xl font-bold text-slate-800">{value}</p>
-          <p className="text-xs text-slate-500">{sub}</p>
+          <p className="text-2xl font-bold text-slate-800 dark:text-slate-100">{value}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{sub}</p>
         </div>
       </div>
     </div>

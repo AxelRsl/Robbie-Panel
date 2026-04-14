@@ -165,8 +165,8 @@ export default function HomeSettingsPage() {
     <div className="max-w-6xl">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <LayoutDashboard className="text-pink-600" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800">
+          <LayoutDashboard className="text-pink-600 dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">
             Home Settings
           </h1>
         </div>
@@ -209,23 +209,23 @@ export default function HomeSettingsPage() {
       </div>
 
       {/* Tile Configuration */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200">
-        <div className="px-6 py-4 border-b border-slate-200">
-          <h2 className="text-base font-semibold text-slate-800">
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700">
+          <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">
             Tile Configuration
           </h2>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Drag to reorder. Toggle to enable/disable. Click edit to configure.
           </p>
         </div>
 
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-slate-100 dark:divide-slate-700">
           {tiles.map((tile) => (
             <div
               key={tile.id}
               className={`flex items-center gap-4 px-6 py-4 ${
                 !tile.enabled ? "opacity-50" : ""
-              } ${editing === tile.id ? "bg-pink-50" : "hover:bg-slate-50"}`}
+              } ${editing === tile.id ? "bg-pink-50 dark:bg-pink-900/20" : "hover:bg-slate-50 dark:hover:bg-slate-700/50"}`}
             >
               <GripVertical
                 size={16}
@@ -236,7 +236,7 @@ export default function HomeSettingsPage() {
               <button
                 onClick={() => toggleEnabled(tile.id)}
                 className={`w-10 h-5 rounded-full relative transition-colors flex-shrink-0 ${
-                  tile.enabled ? "bg-pink-600" : "bg-slate-300"
+                  tile.enabled ? "bg-pink-600" : "bg-slate-300 dark:bg-slate-600"
                 }`}
               >
                 <span
@@ -250,8 +250,8 @@ export default function HomeSettingsPage() {
               <div
                 className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
                   tile.enabled
-                    ? "bg-pink-100 text-pink-600"
-                    : "bg-slate-100 text-slate-400"
+                    ? "bg-pink-100 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400"
+                    : "bg-slate-100 dark:bg-slate-700 text-slate-400"
                 }`}
               >
                 {iconMap[tile.icon] || <MessageSquare size={20} />}
@@ -261,7 +261,7 @@ export default function HomeSettingsPage() {
               {editing === tile.id && editForm ? (
                 <div className="flex-1 grid grid-cols-4 gap-3">
                   <input
-                    className="border border-slate-300 rounded px-2 py-1 text-sm"
+                    className="border border-slate-300 dark:border-slate-600 rounded px-2 py-1 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                     value={editForm.title}
                     onChange={(e) =>
                       setEditForm({ ...editForm, title: e.target.value })
@@ -269,7 +269,7 @@ export default function HomeSettingsPage() {
                     placeholder="Title"
                   />
                   <input
-                    className="border border-slate-300 rounded px-2 py-1 text-sm"
+                    className="border border-slate-300 dark:border-slate-600 rounded px-2 py-1 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                     value={editForm.subtitle}
                     onChange={(e) =>
                       setEditForm({ ...editForm, subtitle: e.target.value })
@@ -277,7 +277,7 @@ export default function HomeSettingsPage() {
                     placeholder="Subtitle"
                   />
                   <select
-                    className="border border-slate-300 rounded px-2 py-1 text-sm"
+                    className="border border-slate-300 dark:border-slate-600 rounded px-2 py-1 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                     value={editForm.icon}
                     onChange={(e) =>
                       setEditForm({ ...editForm, icon: e.target.value })
@@ -290,7 +290,7 @@ export default function HomeSettingsPage() {
                     ))}
                   </select>
                   <select
-                    className="border border-slate-300 rounded px-2 py-1 text-sm"
+                    className="border border-slate-300 dark:border-slate-600 rounded px-2 py-1 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                     value={editForm.action}
                     onChange={(e) =>
                       setEditForm({ ...editForm, action: e.target.value })
@@ -305,10 +305,10 @@ export default function HomeSettingsPage() {
                 </div>
               ) : (
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-slate-800 truncate">
+                  <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">
                     {tile.title}
                   </p>
-                  <p className="text-xs text-slate-500 truncate">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                     {tile.subtitle}
                   </p>
                 </div>
@@ -316,7 +316,7 @@ export default function HomeSettingsPage() {
 
               {/* Action badge */}
               {editing !== tile.id && (
-                <span className="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded font-mono flex-shrink-0">
+                <span className="text-xs bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-1 rounded font-mono flex-shrink-0">
                   {tile.action}
                 </span>
               )}
@@ -336,7 +336,7 @@ export default function HomeSettingsPage() {
                         setEditing(null);
                         setEditForm(null);
                       }}
-                      className="p-1.5 text-slate-400 hover:bg-slate-100 rounded transition-colors"
+                      className="p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded transition-colors"
                     >
                       <X size={16} />
                     </button>

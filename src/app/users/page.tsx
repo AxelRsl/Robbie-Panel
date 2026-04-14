@@ -23,9 +23,7 @@ const roles = [
 
 const defaultUsers: User[] = [
   { id: "1", name: "Hector Martinez", email: "hector@liddai.com", role: "super_admin", lastLogin: "2026-03-18 15:30", active: true },
-  { id: "2", name: "Axel", email: "axel@liddai.com", role: "admin", lastLogin: "2026-03-18 16:10", active: true },
-  { id: "3", name: "Carlos Ruiz", email: "carlos@liddai.com", role: "operator", lastLogin: "2026-03-17 09:45", active: true },
-  { id: "4", name: "Maria Lopez", email: "maria@liddai.com", role: "viewer", lastLogin: "2026-03-15 14:20", active: false },
+  { id: "2", name: "Axel", email: "axel@liddai.com", role: "admin", lastLogin: "2026-03-18 16:10", active: true }
 ];
 
 export default function UserManagementPage() {
@@ -65,19 +63,19 @@ export default function UserManagementPage() {
     <div className="max-w-5xl">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <Users className="text-pink-600" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800">User Management</h1>
-          <span className="text-sm text-slate-500">{users.length} users</span>
+          <Users className="text-pink-600 dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">User Management</h1>
+          <span className="text-sm text-slate-500 dark:text-slate-400">{users.length} users</span>
         </div>
         <button onClick={handleAdd} className="flex items-center gap-1.5 px-4 py-2 bg-pink-600 text-white rounded-md text-sm hover:bg-pink-700 transition-colors">
           <Plus size={16} /> Add User
         </button>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-200 text-left text-slate-500 font-medium bg-slate-50">
+            <tr className="border-b border-slate-200 dark:border-slate-700 text-left text-slate-500 font-medium bg-slate-50 dark:bg-slate-700/50">
               <th className="py-3 px-4">Name</th>
               <th className="py-3 px-4">Email</th>
               <th className="py-3 px-4">Role</th>
@@ -86,9 +84,9 @@ export default function UserManagementPage() {
               <th className="py-3 px-4 w-20"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
             {users.map((user) => (
-              <tr key={user.id} className={`${editing === user.id ? "bg-pink-50" : "hover:bg-slate-50"} transition-colors`}>
+              <tr key={user.id} className={`${editing === user.id ? "bg-pink-50 dark:bg-pink-900/20" : "hover:bg-slate-50 dark:hover:bg-slate-700/50"} transition-colors`}>
                 {editing === user.id && editForm ? (
                   <>
                     <td className="py-3 px-4"><input className="input-field" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="Name" /></td>
@@ -116,11 +114,11 @@ export default function UserManagementPage() {
                   <>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-xs font-bold">{user.name.charAt(0)}</div>
-                        <span className={`font-medium ${user.active ? "text-slate-800" : "text-slate-400"}`}>{user.name}</span>
+                        <div className="w-8 h-8 rounded-full bg-pink-100 dark:bg-pink-900/40 text-pink-600 dark:text-pink-400 flex items-center justify-center text-xs font-bold">{user.name.charAt(0)}</div>
+                        <span className={`font-medium ${user.active ? "text-slate-800 dark:text-slate-100" : "text-slate-400"}`}>{user.name}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-slate-500">{user.email}</td>
+                    <td className="py-3 px-4 text-slate-500 dark:text-slate-400">{user.email}</td>
                     <td className="py-3 px-4">
                       <span className="inline-flex items-center gap-1 text-xs font-medium">
                         {getRoleInfo(user.role).icon}

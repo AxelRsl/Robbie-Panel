@@ -25,8 +25,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Loading state
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-50">
-        <Loader2 size={32} className="animate-spin text-pink-600" />
+      <div className="flex h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
+        <Loader2 size={32} className="animate-spin text-pink-600 dark:text-pink-400" />
       </div>
     );
   }
