@@ -299,3 +299,58 @@ export async function getCompanyConfig(): Promise<CompanyConfig | null> {
 export async function saveCompanyConfig(config: CompanyConfig): Promise<void> {
   await setConfigValue("company", JSON.stringify(config));
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Robot Maps (from OrionStar system)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type RobotSystemMap = {
+  id: string;
+  name: string;
+  path: string;
+  hasImage: boolean;
+  imageUrl: string | null;
+  hasZip: boolean;
+  lastModified: number;
+};
+
+export async function getRobotSystemMaps(): Promise<{ maps: RobotSystemMap[]; count: number }> {
+  return apiFetch("/api/robot-maps");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Persona (stored on robot)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type RobotPersonaConfig = {
+  robotName: string;
+  robotIdentity: string;
+  enterpriseIntro: string;
+  additionalInfo: string;
+  greeting: string;
+  farewell: string;
+  idleMessage: string;
+  personality: string;
+  language: string;
+  voiceId: string;
+  speakSpeed: number;
+  conversationStyles: string[];
+  autoChatEnabled: boolean;
+  autoChatInterval: number;
+  transitionScriptEnabled?: boolean;
+  followUpScriptEnabled?: boolean;
+  queryClarificationEnabled?: boolean;
+  taskReconfirmationEnabled?: boolean;
+  promoteModeEnabled?: boolean;
+};
+
+export async function getRobotPersona(): Promise<RobotPersonaConfig> {
+  return apiFetch("/api/persona");
+}
+
+export async function saveRobotPersona(config: RobotPersonaConfig): Promise<RobotPersonaConfig> {
+  return apiFetch("/api/persona", {
+    method: "PUT",
+    body: JSON.stringify(config),
+  });
+}

@@ -21,6 +21,7 @@ import {
   Users,
   ChevronDown,
   ChevronRight,
+  Layers,
 } from "lucide-react";
 
 type MenuItem = {
@@ -55,6 +56,11 @@ const menuItems: MenuItem[] = [
     label: "Tour Guide",
     href: "/tour-guide",
     icon: <Map size={18} />,
+  },
+  {
+    label: "Robot Maps",
+    href: "/robot-maps",
+    icon: <Layers size={18} />,
   },
   {
     label: "Skill Center",

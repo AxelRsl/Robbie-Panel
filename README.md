@@ -1,17 +1,29 @@
-﻿# ROBBI-PANEL
+﻿# LIDDAI Panel
 
-Panel administrativo de **LIDDAI Robot Platform** construido con **Next.js 15**, **React 19** y **Firebase**. Este proyecto centraliza la configuración, operación y monitoreo de robots desde una interfaz web moderna.
+Panel administrativo de **LIDDAI Robot Platform** construido con **Next.js 15** y **React 19**. Este proyecto centraliza la configuración, operación y monitoreo de robots OrionStar desde una interfaz web moderna.
+
+## Arquitectura
+
+```
+┌─────────────────────┐       HTTP REST        ┌─────────────────────────┐
+│    LIDDAI Panel     │ ◄────────────────────► │     Robot (Android)     │
+│    (Next.js Web)    │   http://robot:8080    │     + SQLite/Room       │
+└─────────────────────┘                         └─────────────────────────┘
+```
+
+> **Sin dependencias externas:** Todos los datos se almacenan **localmente en el robot** usando SQLite. La comunicación es directa vía HTTP REST. No requiere internet ni servicios en la nube.
 
 ## Overview
 
-ROBBI-PANEL permite administrar distintos módulos del ecosistema del robot desde un solo panel:
+LIDDAI Panel permite administrar distintos módulos del ecosistema del robot:
 
-- Quality assurance y estado general del robot
-- Configuración de personalidad y comportamiento
-- Gestión de conocimiento, documentos y léxico personalizado
-- Tour guide, skills y programación de tareas
-- Retail mode, exhibits e integración IoT
-- Reportes de voz y administración de usuarios
+- **Robot Maps** - Visualización de mapas del sistema OrionStar
+- **Robot Persona** - Configuración de personalidad y comportamiento
+- **Retail Mode** - Gestión de productos (CRUD)
+- **Promotions** - Productos en promoción
+- **Tour Guide** - Configuración de recorridos guiados
+- **Quality Assurance** - Estado general del robot
+- **Knowledge** - Gestión de conocimiento y documentos
 
 ## Stack
 
@@ -19,79 +31,67 @@ ROBBI-PANEL permite administrar distintos módulos del ecosistema del robot desd
 - React 19
 - TypeScript
 - Tailwind CSS 4
-- Firebase Authentication
-- Cloud Firestore
-- Firebase Storage
 - Lucide React
+- **Robot API Client** (`src/lib/robotApi.ts`) - Comunicación HTTP con el robot
 
 ## Main Routes
 
 | Route | Purpose |
 | --- | --- |
-| `/login` | Acceso autenticado al panel |
+| `/persona` | Configuración de personalidad del robot |
+| `/robot-maps` | Mapas del sistema OrionStar |
+| `/retail` | Gestión de productos |
+| `/promotions` | Productos en promoción |
+| `/tour-guide` | Configuración de recorridos |
 | `/quality` | Robot Quality Assurance |
-| `/persona` | Configuración de persona del robot |
 | `/knowledge/documents` | Documentos de conocimiento |
 | `/knowledge/database` | Base de datos de Q&A |
 | `/knowledge/lexicon` | Léxico personalizado |
-| `/knowledge/url-apk` | URLs y APKs de terceros |
-| `/tour-guide` | Configuración de recorridos |
 | `/skills` | Skill Center |
-| `/skill-management` | Gestión operativa de skills |
 | `/schedule` | Programación de tareas |
 | `/home-settings` | Configuración de home screen |
-| `/retail` | Modo retail |
-| `/exhibits` | Exhibits Menu Mode |
-| `/iot` | Device IoT Center |
-| `/voice-report` | Analítica e historial de voz |
-| `/agent-dev` | Agent App Development |
-| `/settings/corporate` | Información corporativa |
-| `/settings/access` | Control de acceso |
-| `/users` | Gestión de usuarios |
 
-## Authentication Flow
+## Robot API (Comunicación directa con el robot)
 
-El panel usa **Firebase Authentication** con email y contraseña.
+El panel se comunica directamente con el robot vía HTTP REST. La URL del robot se configura en Settings o localStorage.
 
-- Si no hay sesión activa, el usuario es redirigido a `/login`
-- Si ya existe sesión, el acceso al login redirige a `/quality`
-- El layout protegido envuelve toda la app mediante `AuthProvider` y `AppShell`
+### Endpoints del Robot
 
-## Firestore Collections
+| Endpoint | Método | Descripción |
+| --- | --- | --- |
+| `/api/health` | GET | Estado del servidor |
+| `/api/products` | GET, POST | Listar/crear productos |
+| `/api/products/{id}` | GET, PUT, DELETE | CRUD de producto |
+| `/api/robot-maps` | GET | Listar mapas del sistema OrionStar |
+| `/api/robot-maps/{id}/image` | GET | Imagen del mapa (JPEG) |
+| `/api/persona` | GET, PUT | Configuración de personalidad |
+| `/api/config` | GET | Toda la configuración |
+| `/api/config/{key}` | GET, PUT, DELETE | Configuración específica |
+| `/api/tour-stops` | GET, POST | Paradas del tour |
 
-Las colecciones y documentos principales definidos actualmente incluyen:
+### Configurar conexión al robot
 
-| Key | Path |
-| --- | --- |
-| `ROBOTS` | `robots` |
-| `PERSONA` | `config/persona` |
-| `HOME_TILES` | `homeTiles` |
-| `PRODUCTS` | `products` |
-| `QA_PAIRS` | `qaPairs` |
-| `KNOWLEDGE_DOCUMENTS` | `knowledgeDocuments` |
-| `CUSTOM_LEXICON` | `customLexicon` |
-| `KNOWLEDGE_SOURCES` | `knowledgeSources` |
-| `KNOWLEDGE_URL_APPS` | `knowledgeUrlApps` |
-| `TOUR_STOPS` | `tourStops` |
-| `TOUR_ROUTES` | `tourRoutes` |
-| `ROBOT_MAPS` | `robotMaps` |
-| `SCHEDULES` | `schedules` |
-| `USERS` | `users` |
-| `VOICE_LOGS` | `voiceLogs` |
-| `COMPANY` | `config/company` |
-
-## Environment Variables
-
-Crea un archivo `.env.local` con estas variables:
-
-```bash
-NEXT_PUBLIC_FIREBASE_API_KEY=
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
-NEXT_PUBLIC_FIREBASE_APP_ID=
+```typescript
+// En src/lib/robotApi.ts
+const ROBOT_API_URL = localStorage.getItem("robotApiUrl") || "http://192.168.1.215:8080";
 ```
+
+### Ejemplo de uso
+
+```typescript
+import { getProducts, getRobotPersona, getRobotSystemMaps } from "@/lib/robotApi";
+
+// Obtener productos del robot
+const products = await getProducts();
+
+// Obtener configuración de persona
+const persona = await getRobotPersona();
+
+// Obtener mapas del sistema
+const { maps } = await getRobotSystemMaps();
+```
+
+---
 
 ## Local Setup
 
@@ -106,15 +106,6 @@ La aplicación quedará disponible en:
 http://localhost:3000
 ```
 
-## Firebase Setup
-
-1. Crea un proyecto en Firebase.
-2. Habilita **Authentication** con proveedor **Email/Password**.
-3. Habilita **Cloud Firestore**.
-4. Registra una **Web App** en Firebase.
-5. Copia la configuración al archivo `.env.local`.
-6. Crea tu primer usuario desde Firebase Authentication.
-
 ## Project Structure
 
 ```text
@@ -126,10 +117,21 @@ src/
 
 - `src/app`: rutas y páginas del panel
 - `src/components`: layout, header, sidebar y componentes de UI
-- `src/lib`: Firebase, auth, Firestore y hooks compartidos
+- `src/lib`: robotApi, hooks y utilidades compartidas
+
+## Conexión al Robot
+
+1. Asegúrate de que el robot esté en la misma red WiFi
+2. Obtén la IP del robot (ej: `192.168.1.215`)
+3. Configura la URL en Settings o en `localStorage`:
+   ```javascript
+   localStorage.setItem("robotApiUrl", "http://192.168.1.215:8080");
+   ```
+4. Recarga la página y verifica la conexión en Robot Maps o Persona
 
 ## Notes
 
 - La ruta raíz `/` redirige automáticamente a `/quality`
-- El panel depende de Firebase para autenticación, datos en tiempo real y almacenamiento
+- Todos los datos se almacenan en SQLite dentro del robot
+- No requiere conexión a internet ni servicios en la nube
 - El proyecto está preparado para crecer por módulos dentro de `src/app`
