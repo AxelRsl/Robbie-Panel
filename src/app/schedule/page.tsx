@@ -86,7 +86,7 @@ export default function SchedulePage() {
   };
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <CalendarClock className="text-pink-600 dark:text-pink-400" size={24} />

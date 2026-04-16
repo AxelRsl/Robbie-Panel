@@ -56,13 +56,13 @@ export default function CorporateInfoPage() {
   const [robots] = useState<Robot[]>(initialRobots);
 
   return (
-    <div className="max-w-6xl">
+    <div className="max-w-6xl mx-auto">
       {/* Company Info */}
       <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 mb-6">
         <div className="grid grid-cols-1 gap-3 text-sm">
-          <InfoRow label="Company Name" value="R.O.B.B.I.E Nova" />
+          <InfoRow label="Company Name" value="LiddAI" />
           <InfoRow label="Address" value="Álvaro Obregón 140, Cuernavaca, Morelos" />
-          <InfoRow label="Industry" value="minDR" />
+          <InfoRow label="Industry" value="Conversión de servicios en software" />
           <InfoRow label="Super Admin" value="Hector Martinez" />
           <InfoRow label="Phone Number" value="None" />
         </div>

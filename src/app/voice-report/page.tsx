@@ -53,7 +53,7 @@ export default function VoiceReportPage() {
   const [period, setPeriod] = useState("today");
 
   return (
-    <div className="max-w-6xl">
+    <div className="max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Mic className="text-pink-600 dark:text-pink-400" size={24} />

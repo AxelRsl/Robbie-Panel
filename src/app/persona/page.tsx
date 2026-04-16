@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Bot, Save, RotateCcw, Volume2, Info, ChevronDown } from "lucide-react";
-import { useDocument } from "@/lib/useFirestore";
-import { Collections } from "@/lib/firestore";
+import { Bot, Save, RotateCcw, Volume2, Info, ChevronDown, Wifi, WifiOff, AlertCircle } from "lucide-react";
+import { getRobotPersona, saveRobotPersona, checkHealth, RobotPersonaConfig } from "@/lib/robotApi";
 
 type ConversationStyle = "formal" | "natural" | "concise" | "friendly" | "professional";
 
@@ -78,10 +77,12 @@ const voices = [
 ];
 
 export default function PersonaPage() {
-  const { data: firestoreData, loading: fsLoading, save: fsSave } = useDocument<PersonaConfig>(Collections.PERSONA);
   const [config, setConfig] = useState<PersonaConfig>(defaultPersona);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [connected, setConnected] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [expandedSections, setExpandedSections] = useState({
     basic: true,
     behavior: true,
@@ -89,19 +90,39 @@ export default function PersonaPage() {
     voice: false,
   });
 
+  // Load persona from robot
   useEffect(() => {
-    if (firestoreData) {
-      setConfig((prev) => ({ ...prev, ...firestoreData }));
-    }
-  }, [firestoreData]);
+    const loadPersona = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        await checkHealth();
+        setConnected(true);
+        const robotPersona = await getRobotPersona();
+        setConfig((prev) => ({ 
+          ...prev, 
+          ...robotPersona,
+          conversationStyles: (robotPersona.conversationStyles || []) as ConversationStyle[]
+        }));
+      } catch (err) {
+        setConnected(false);
+        setError(err instanceof Error ? err.message : "Error connecting to robot");
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadPersona();
+  }, []);
 
   const handleSave = async () => {
     setSaving(true);
+    setError(null);
     try {
-      await fsSave(config);
+      await saveRobotPersona(config as any);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save");
       console.error("Failed to save persona:", err);
     } finally {
       setSaving(false);
@@ -127,13 +148,28 @@ export default function PersonaPage() {
     setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
   };
 
+  if (loading) {
+    return (
+      <div className="max-w-4xl mx-auto text-center py-12">
+        <Bot size={48} className="mx-auto text-blue-600 animate-pulse mb-4" />
+        <p className="text-gray-500">Loading persona from robot...</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-4xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Bot className="text-pink-600 dark:text-pink-400" size={24} />
           <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Robot Persona</h1>
+          <span className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${
+            connected ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+          }`}>
+            {connected ? <Wifi size={12} /> : <WifiOff size={12} />}
+            {connected ? "Connected" : "Disconnected"}
+          </span>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -144,17 +180,30 @@ export default function PersonaPage() {
           </button>
           <button
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || !connected}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-sm transition-colors ${
               saved
                 ? "bg-green-600 text-white"
                 : "bg-pink-600 text-white hover:bg-pink-700"
-            }`}
+            } disabled:opacity-50`}
           >
-            <Save size={14} /> {saving ? "Saving..." : saved ? "Saved!" : "Save Changes"}
+            <Save size={14} /> {saving ? "Saving..." : saved ? "Saved!" : "Save to Robot"}
           </button>
         </div>
       </div>
+
+      {/* Error Message */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="text-red-600 mt-0.5" size={20} />
+            <div>
+              <h3 className="text-sm font-medium text-red-800">Error</h3>
+              <p className="text-xs text-red-600 mt-1">{error}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Basic Information Section */}
       <CollapsibleSection

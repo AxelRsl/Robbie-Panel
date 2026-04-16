@@ -23,7 +23,9 @@ const roles = [
 
 const defaultUsers: User[] = [
   { id: "1", name: "Hector Martinez", email: "hector@liddai.com", role: "super_admin", lastLogin: "2026-03-18 15:30", active: true },
-  { id: "2", name: "Axel", email: "axel@liddai.com", role: "admin", lastLogin: "2026-03-18 16:10", active: true }
+  { id: "2", name: "Axel", email: "axel@liddai.com", role: "admin", lastLogin: "2026-03-18 16:10", active: true },
+  { id: "3", name: "Diana", email: "diana@liddai.com", role: "operator", lastLogin: "2026-03-17 09:45", active: true },
+  { id: "4", name: "Maria Lopez", email: "maria@liddai.com", role: "viewer", lastLogin: "2026-03-15 14:20", active: false },
 ];
 
 export default function UserManagementPage() {
@@ -60,7 +62,7 @@ export default function UserManagementPage() {
   const getRoleInfo = (role: string) => roles.find((r) => r.value === role) || roles[3];
 
   return (
-    <div className="max-w-5xl">
+    <div className="max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Users className="text-pink-600 dark:text-pink-400" size={24} />

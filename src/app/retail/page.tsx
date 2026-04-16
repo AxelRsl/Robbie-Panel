@@ -16,8 +16,8 @@ import {
   FileSpreadsheet,
   Loader2,
 } from "lucide-react";
-import { useCollection } from "@/lib/useFirestore";
-import { Collections } from "@/lib/firestore";
+import { useProducts } from "@/lib/useRobotApi";
+import { bulkCreateProducts, deleteAllProducts } from "@/lib/robotApi";
 
 type Product = {
   id: string;
@@ -35,87 +35,64 @@ type Product = {
   inStock: boolean;
 };
 
-function parseCSV(text: string): Omit<Product, 'id'>[] {
+function parseCSV(text: string): Partial<Product>[] {
   const lines = text.split('\n').filter(l => l.trim());
   if (lines.length < 2) return [];
-  const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
-  const products: Omit<Product, 'id'>[] = [];
+  
+  // Keep original headers for matching (case-insensitive lookup)
+  const rawHeaders = lines[0].split(',').map(h => h.trim());
+  const products: Partial<Product>[] = [];
+
+  // Helper to get value by header name (case-insensitive)
+  const getValue = (row: Record<string, string>, ...keys: string[]): string => {
+    for (const key of keys) {
+      const found = Object.keys(row).find(k => k.toLowerCase() === key.toLowerCase());
+      if (found && row[found]) return row[found];
+    }
+    return '';
+  };
 
   for (let i = 1; i < lines.length; i++) {
     const values = lines[i].split(',').map(v => v.trim().replace(/^"|"$/g, ''));
     const row: Record<string, string> = {};
-    headers.forEach((h, idx) => { row[h] = values[idx] || ''; });
+    rawHeaders.forEach((h, idx) => { row[h] = values[idx] || ''; });
+
+    // Parse discount from discountInfo (e.g., "15% OFF" -> 15)
+    let discount = 0;
+    const discountStr = getValue(row, 'discountInfo', 'discount');
+    const discountMatch = discountStr.match(/(\d+)/);
+    if (discountMatch) discount = parseInt(discountMatch[1]) || 0;
+
+    // Build description from attributes
+    const attrs = [
+      getValue(row, 'attribute-1(eg:capacity)'),
+      getValue(row, 'attribute-2(eg:color)'),
+      getValue(row, 'attribute-3(eg:screenResolution)'),
+      getValue(row, 'attribute-4(eg:weight)'),
+      getValue(row, 'attribute-5(eg:size)')
+    ].filter(Boolean).join(' | ');
+
+    const subCat = getValue(row, 'subCategory', 'subcategory');
+    const thirdCat = getValue(row, 'thirdCategory');
 
     products.push({
-      name: row.name || row.nombre || `Producto ${i}`,
-      category: row.category || row.categoria || '',
-      subcategory: row.subcategory || row.subcategoria || '',
-      price: parseFloat(row.price || row.precio || '0') || 0,
-      discount: parseInt(row.discount || row.descuento || '0') || 0,
-      image: row.image || row.imagen || '',
-      description: row.description || row.descripcion || '',
-      ingredients: row.ingredients || row.ingredientes || '',
-      tags: (row.tags || row.etiquetas || '').split(';').map(t => t.trim()).filter(Boolean),
-      brand: row.brand || row.marca || 'GNC',
-      sku: row.sku || '',
-      inStock: (row.instock || row.stock || 'true').toLowerCase() !== 'false',
+      id: getValue(row, 'productID', 'id') || undefined,
+      name: getValue(row, 'productName', 'name', 'nombre') || `Producto ${i}`,
+      category: getValue(row, 'mainCategory', 'category', 'categoria') || '',
+      subcategory: subCat || thirdCat || '',
+      price: parseFloat(getValue(row, 'currentPrice', 'price', 'precio') || '0') || 0,
+      discount: discount,
+      image: getValue(row, 'imageUrl1', 'image', 'imagen') || '',
+      description: attrs || getValue(row, 'description', 'descripcion') || '',
+      ingredients: getValue(row, 'ingredients', 'ingredientes') || '',
+      tags: [subCat, thirdCat].filter(Boolean),
+      brand: getValue(row, 'brand', 'marca') || 'GNC',
+      sku: getValue(row, 'productID', 'sku') || '',
+      inStock: (getValue(row, 'stockStatus', 'instock') || 'in stock').toLowerCase().includes('in stock'),
     });
   }
   return products;
 }
-
-const defaultProducts: Product[] = [
-  {
-    id: "1",
-    name: "GNC Whey Protein 2lb",
-    category: "Proteínas",
-    price: 899,
-    discount: 0,
-    image: "",
-    description: "Proteína de suero de leche, 24g por porción",
-    inStock: true,
-  },
-  {
-    id: "2",
-    name: "GNC Mega Men Multivitamínico",
-    category: "Vitaminas",
-    price: 549,
-    discount: 15,
-    image: "",
-    description: "Multivitamínico completo para hombres",
-    inStock: true,
-  },
-  {
-    id: "3",
-    name: "GNC Creatina Monohidratada 300g",
-    category: "Rendimiento",
-    price: 459,
-    discount: 0,
-    image: "",
-    description: "Creatina pura para fuerza y rendimiento",
-    inStock: true,
-  },
-  {
-    id: "4",
-    name: "GNC Omega 3 Fish Oil",
-    category: "Vitaminas",
-    price: 399,
-    discount: 20,
-    image: "",
-    description: "Aceite de pescado con EPA y DHA",
-    inStock: false,
-  },
-  {
-    id: "5",
-    name: "GNC Total Lean Shake",
-    category: "Control de Peso",
-    price: 699,
-    discount: 10,
-    image: "",
-    description: "Batido de proteína bajo en calorías",
-    inStock: true,
-  },
-];
 
 const categories = [
   "Todas",
@@ -127,13 +104,15 @@ const categories = [
 ];
 
 export default function RetailPage() {
-  const { items: fsItems, add: fsAdd, update: fsUpdate, remove: fsRemove } = useCollection<Product>(Collections.PRODUCTS);
-  const [products, setProducts] = useState<Product[]>(defaultProducts);
+  const { items: apiProducts, add: apiAdd, update: apiUpdate, remove: apiRemove, error: apiError, loading } = useProducts({ pollInterval: 5000 });
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("Todas");
   const [editing, setEditing] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Product | null>(null);
   const [importing, setImporting] = useState(false);
+  
+  // Use API products directly
+  const products = apiProducts as Product[];
 
   const handleCSVUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -142,25 +121,18 @@ export default function RetailPage() {
     try {
       const text = await file.text();
       const parsed = parseCSV(text);
-      let count = 0;
-      for (const p of parsed) {
-        const id = (p.sku || p.name.replace(/\s+/g, '_').toLowerCase() + '_' + Date.now() + '_' + count);
-        await fsAdd(id, p as any);
-        count++;
-      }
-      alert(`${count} productos importados correctamente`);
+      
+      // Use bulk insert for better performance
+      const result = await bulkCreateProducts(parsed as any[]);
+      alert(`${result.count} productos importados correctamente`);
     } catch (err) {
       console.error('CSV import error:', err);
-      alert('Error al importar CSV');
+      alert('Error al importar CSV: ' + (err instanceof Error ? err.message : 'Unknown error'));
     } finally {
       setImporting(false);
       e.target.value = '';
     }
   };
-
-  useEffect(() => {
-    if (fsItems.length > 0) setProducts(fsItems);
-  }, [fsItems]);
 
   const filtered = products.filter((p) => {
     const matchSearch =
@@ -179,24 +151,21 @@ export default function RetailPage() {
   const handleSave = async () => {
     if (!editForm) return;
     const { id, ...data } = editForm;
-    const isNew = !fsItems.find((p) => p.id === id);
+    const isNew = !apiProducts.find((p) => p.id === id);
     try {
-      if (isNew) await fsAdd(id, data as any);
-      else await fsUpdate(id, data as any);
+      if (isNew) await apiAdd(data as any);
+      else await apiUpdate(id, data as any);
     } catch (e) { console.error("Save failed:", e); }
-    setProducts((prev) => prev.map((p) => (p.id === editForm.id ? editForm : p)));
     setEditing(null);
     setEditForm(null);
   };
 
   const handleDelete = async (id: string) => {
-    try { await fsRemove(id); } catch (e) { console.error("Delete failed:", e); }
-    setProducts((prev) => prev.filter((p) => p.id !== id));
+    try { await apiRemove(id); } catch (e) { console.error("Delete failed:", e); }
   };
 
-  const handleAdd = () => {
-    const newProduct: Product = {
-      id: Date.now().toString(),
+  const handleAdd = async () => {
+    const newProduct: Partial<Product> = {
       name: "Nuevo Producto",
       category: "Proteínas",
       price: 0,
@@ -205,12 +174,13 @@ export default function RetailPage() {
       description: "",
       inStock: true,
     };
-    setProducts((prev) => [...prev, newProduct]);
-    handleEdit(newProduct);
+    try {
+      await apiAdd(newProduct as any);
+    } catch (e) { console.error("Add failed:", e); }
   };
 
   return (
-    <div className="max-w-6xl">
+    <div className="max-w-6xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">

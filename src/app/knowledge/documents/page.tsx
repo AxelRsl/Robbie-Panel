@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Plus, Pencil, Trash2, Search, Check, X, Upload, FileUp } from "lucide-react";
 import { useCollection } from "@/lib/useFirestore";
 import { Collections } from "@/lib/firestore";
-import { storage } from "@/lib/firebase";
-import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
+
+// TODO: File upload functionality requires robot API extension
+// For now, documents are managed locally on the robot
 
 type KnowledgeDocument = {
   id: string;
@@ -99,12 +100,7 @@ export default function KnowledgeDocumentsPage() {
   };
 
   const removeDoc = async (id: string) => {
-    const target = documents.find((item) => item.id === id);
-
     try {
-      if (target?.storagePath) {
-        await deleteObject(ref(storage, target.storagePath));
-      }
       await fsRemove(id);
     } catch (error) {
       console.error("Delete failed:", error);
@@ -162,54 +158,33 @@ export default function KnowledgeDocumentsPage() {
 
     const extension = getExtension(selectedFile.name).toUpperCase() || "FILE";
     const id = `doc_${Date.now()}`;
-    const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const storagePath = `knowledge-documents/${id}/${safeName}`;
     const payload: Omit<KnowledgeDocument, "id"> = {
       fileName: selectedFile.name,
-      status: "Processing",
+      status: "Ready",
       fileSize: formatBytes(selectedFile.size),
       fileType: extension,
       uploadTime: new Date().toISOString(),
       sourceUrl: "",
-      storagePath,
     };
 
     setIsUploading(true);
     try {
       await fsAdd(id, payload as any);
-      const fileRef = ref(storage, storagePath);
-      await uploadBytes(fileRef, selectedFile, {
-        contentType: selectedFile.type || "application/octet-stream",
-      });
-      const downloadUrl = await getDownloadURL(fileRef);
-
-      await fsUpdate(id, {
-        status: "Ready",
-        sourceUrl: downloadUrl,
-        errorMessage: "",
-      } as any);
-
+      // TODO: File upload to robot requires API extension
+      // For now, just save the metadata
       setShowUploadModal(false);
       setSelectedFile(null);
       setUploadError("");
     } catch (error) {
       console.error("Upload failed:", error);
-      try {
-        await fsUpdate(id, {
-          status: "Error",
-          errorMessage: "Upload failed",
-        } as any);
-      } catch (updateError) {
-        console.error("Status update failed:", updateError);
-      }
-      setUploadError("No se pudo subir el documento. Intenta de nuevo.");
+      setUploadError("No se pudo guardar el documento. Intenta de nuevo.");
     } finally {
       setIsUploading(false);
     }
   };
 
   return (
-    <div className="max-w-6xl">
+    <div className="max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <FileText className="text-pink-600 dark:text-pink-400" size={24} />
