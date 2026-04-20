@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Map,
   Plus,
@@ -31,9 +31,20 @@ import {
   Route,
   Layers,
   Target,
+  Loader2,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
-import { useCollection } from "@/lib/useFirestore";
-import { Collections, addDocument, updateDocument, deleteDocument } from "@/lib/dataApi";
+import {
+  getRobotSystemMaps,
+  getRobotMapPlaces,
+  getTourRoutes,
+  createTourRoute,
+  updateTourRoute as updateTourRouteApi,
+  deleteTourRoute as deleteTourRouteApi,
+  getRobotApiUrl,
+} from "@/lib/robotApi";
+import type { RobotSystemMap, MapPlace, TourRouteData } from "@/lib/robotApi";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -50,52 +61,57 @@ type RouteStop = {
   order: number;
 };
 
-type TourRoute = {
-  id: string;
-  name: string;
-  alias: string;
-  description: string;
-  imageUrl: string;
-  estimatedTime: number;
-  mapId: string;
-  mapName: string;
-  stops: RouteStop[];
-  soundSettings: {
-    backgroundMusic: boolean;
-    musicVolume: number;
-    voiceVolume: number;
-  };
-  explanationMode: "auto" | "manual" | "sensor";
-  published: boolean;
-  createdAt?: any;
-  updatedAt?: any;
-};
+type TourRoute = TourRouteData;
 
-type RobotMap = {
-  id: string;
-  name: string;
-  imageUrl?: string;
-  positions: { id: string; name: string; x: number; y: number }[];
-  createdAt?: any;
+type RobotMapWithPlaces = RobotSystemMap & {
+  places: MapPlace[];
 };
-
-// Maps are loaded from Firebase robotMaps collection (synced from robot's local storage)
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function TourGuidePage() {
-  const { items: routes, loading } = useCollection<TourRoute>(Collections.TOUR_ROUTES);
-  const { items: robotMaps } = useCollection<RobotMap>(Collections.ROBOT_MAPS);
+  const [routes, setRoutes] = useState<TourRoute[]>([]);
+  const [maps, setMaps] = useState<RobotMapWithPlaces[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const [view, setView] = useState<"list" | "create" | "edit">("list");
   const [currentRoute, setCurrentRoute] = useState<TourRoute | null>(null);
   const [wizardStep, setWizardStep] = useState(1);
-  const [maps, setMaps] = useState<RobotMap[]>([]);
 
-  // Load maps from Firebase (synced from robot's local storage)
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      // Load routes and maps in parallel
+      const [routesData, mapsData] = await Promise.all([
+        getTourRoutes().catch(() => []),
+        getRobotSystemMaps().catch(() => ({ maps: [], count: 0 })),
+      ]);
+      setRoutes(routesData);
+
+      // Load places for each map
+      const mapsWithPlaces: RobotMapWithPlaces[] = await Promise.all(
+        mapsData.maps.map(async (m) => {
+          try {
+            const placesData = await getRobotMapPlaces(m.id);
+            return { ...m, places: placesData.places.filter((p) => p.status === 0) };
+          } catch {
+            return { ...m, places: [] };
+          }
+        })
+      );
+      setMaps(mapsWithPlaces);
+    } catch (e: any) {
+      setError(e.message || "Failed to connect to robot");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    setMaps(robotMaps);
-  }, [robotMaps]);
+    loadData();
+  }, [loadData]);
 
   const publishedRoutes = routes.filter((r) => r.published);
   const unpublishedRoutes = routes.filter((r) => !r.published);
@@ -131,23 +147,61 @@ export default function TourGuidePage() {
 
   const handleDelete = async (id: string) => {
     if (confirm("Are you sure you want to delete this route?")) {
-      await deleteDocument(`${Collections.TOUR_ROUTES}/${id}`);
+      await deleteTourRouteApi(id);
+      loadData();
     }
   };
 
   const handleTogglePublish = async (route: TourRoute) => {
-    await updateDocument(`${Collections.TOUR_ROUTES}/${route.id}`, {
-      published: !route.published,
-    });
+    await updateTourRouteApi(route.id, { published: !route.published });
+    loadData();
   };
 
   const handleSaveRoute = async () => {
     if (!currentRoute) return;
-    const { id, ...data } = currentRoute;
-    await addDocument(Collections.TOUR_ROUTES, id, data);
-    setView("list");
-    setCurrentRoute(null);
+    try {
+      if (view === "edit") {
+        await updateTourRouteApi(currentRoute.id, currentRoute);
+      } else {
+        await createTourRoute(currentRoute);
+      }
+      setView("list");
+      setCurrentRoute(null);
+      loadData();
+    } catch (e: any) {
+      alert("Error saving route: " + (e.message || "Unknown error"));
+    }
   };
+
+  // ─── Loading / Error ────────────────────────────────────────────────────────
+
+  if (loading) {
+    return (
+      <div className="max-w-6xl mx-auto flex items-center justify-center py-20">
+        <Loader2 className="animate-spin text-pink-600 mr-3" size={24} />
+        <span className="text-slate-500">Loading tour routes and maps from robot...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="max-w-6xl mx-auto">
+        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6 text-center">
+          <AlertCircle className="mx-auto text-red-500 mb-3" size={32} />
+          <h3 className="text-lg font-medium text-red-800 dark:text-red-300">Connection Error</h3>
+          <p className="text-sm text-red-600 mt-1">{error}</p>
+          <p className="text-xs text-red-500 mt-2">Robot URL: {getRobotApiUrl()}</p>
+          <button
+            onClick={loadData}
+            className="mt-4 px-4 py-2 bg-red-600 text-white rounded-md text-sm hover:bg-red-700 inline-flex items-center gap-2"
+          >
+            <RefreshCw size={14} /> Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // ─── List View ─────────────────────────────────────────────────────────────
 
@@ -161,19 +215,27 @@ export default function TourGuidePage() {
             <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">AOS Tour Guide</h1>
             <span className="text-sm text-slate-500 dark:text-slate-400">{routes.length} routes</span>
           </div>
-          <button
-            onClick={handleCreateNew}
-            className="flex items-center gap-1.5 px-4 py-2 bg-pink-600 text-white rounded-md text-sm hover:bg-pink-700 transition-colors"
-          >
-            <Plus size={16} /> Create Route
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={loadData}
+              className="flex items-center gap-1.5 px-3 py-2 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 rounded-md text-sm hover:bg-slate-200 dark:hover:bg-slate-600"
+            >
+              <RefreshCw size={14} />
+            </button>
+            <button
+              onClick={handleCreateNew}
+              className="flex items-center gap-1.5 px-4 py-2 bg-pink-600 text-white rounded-md text-sm hover:bg-pink-700 transition-colors"
+            >
+              <Plus size={16} /> Create Route
+            </button>
+          </div>
         </div>
 
         {/* Published Routes */}
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-4">
             <Eye size={18} className="text-green-600" />
-            <h2 className="text-lg font-medium text-slate-700 dark:text-slate-200">Published Routes</h2>
+            <h2 className="text-lg font-medium text-slate-700 dark:text-slate-200">Published Single-Layer Routes</h2>
             <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
               {publishedRoutes.length}
             </span>
@@ -188,6 +250,7 @@ export default function TourGuidePage() {
                 <RouteCard
                   key={route.id}
                   route={route}
+                  robotApiUrl={getRobotApiUrl()}
                   onEdit={() => handleEdit(route)}
                   onDelete={() => handleDelete(route.id)}
                   onTogglePublish={() => handleTogglePublish(route)}
@@ -200,7 +263,7 @@ export default function TourGuidePage() {
         {/* Unpublished Routes */}
         <div>
           <div className="flex items-center gap-2 mb-4">
-            <EyeOff size={18} className="text-slate-400" />
+            <Pencil size={18} className="text-slate-400" />
             <h2 className="text-lg font-medium text-slate-700 dark:text-slate-200">Unpublished Routes</h2>
             <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
               {unpublishedRoutes.length}
@@ -208,7 +271,7 @@ export default function TourGuidePage() {
           </div>
           {unpublishedRoutes.length === 0 ? (
             <div className="bg-slate-50 dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-600 rounded-lg p-8 text-center text-slate-500 dark:text-slate-400">
-              No draft routes. Click "Create Route" to get started.
+              No draft routes. Click &quot;Create Route&quot; to get started.
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -216,6 +279,7 @@ export default function TourGuidePage() {
                 <RouteCard
                   key={route.id}
                   route={route}
+                  robotApiUrl={getRobotApiUrl()}
                   onEdit={() => handleEdit(route)}
                   onDelete={() => handleDelete(route.id)}
                   onTogglePublish={() => handleTogglePublish(route)}
@@ -225,18 +289,18 @@ export default function TourGuidePage() {
           )}
         </div>
 
-        {/* Map Tools Integration Note */}
+        {/* Map Integration Note */}
         <div className="mt-8 bg-pink-50 dark:bg-pink-900/20 border border-pink-200 dark:border-pink-800 rounded-lg p-4">
           <div className="flex items-start gap-3">
             <Layers className="text-pink-600 mt-0.5" size={20} />
             <div>
               <h3 className="text-sm font-medium text-pink-800 dark:text-pink-300">Robot Map Integration</h3>
               <p className="text-xs text-pink-600 mt-1">
-                Maps are synced from the robot's "Herramientas de Mapa" app. Make sure to create and
-                save maps on your robot first. The positions will automatically appear when creating routes.
+                Maps and positions are read directly from the robot&apos;s &quot;Herramientas de Mapa&quot; app.
+                Create and save maps on your robot first. Positions appear automatically when creating routes.
               </p>
               <p className="text-xs text-pink-500 mt-2">
-                Available maps: {maps.map((m) => m.name).join(", ") || "None"}
+                Available maps: {maps.length > 0 ? maps.map((m) => `${m.name} (${m.places.length} points)`).join(", ") : "None — make sure robot is connected"}
               </p>
             </div>
           </div>
@@ -346,27 +410,38 @@ export default function TourGuidePage() {
 
 function RouteCard({
   route,
+  robotApiUrl,
   onEdit,
   onDelete,
   onTogglePublish,
 }: {
   route: TourRoute;
+  robotApiUrl: string;
   onEdit: () => void;
   onDelete: () => void;
   onTogglePublish: () => void;
 }) {
+  const mapImageUrl = route.mapId ? `${robotApiUrl}/api/robot-maps/${route.mapId}/image` : null;
+
   return (
     <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden hover:shadow-md transition-shadow">
-      {/* Image */}
+      {/* Image / Map preview */}
       <div className="h-32 bg-gradient-to-br from-pink-100 to-pink-200 dark:from-pink-900/30 dark:to-pink-800/30 relative">
-        {route.imageUrl ? (
-          <img src={route.imageUrl} alt={route.name} className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Route size={40} className="text-pink-300" />
+        {mapImageUrl ? (
+          <img src={mapImageUrl} alt={route.name} className="w-full h-full object-cover opacity-30" />
+        ) : null}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="text-center">
+            <MapPin size={32} className="mx-auto text-pink-500 mb-1" />
+            <span className="text-xs font-medium text-pink-700 dark:text-pink-300">
+              {route.stops?.length || 0} stops
+            </span>
           </div>
-        )}
-        <div className="absolute top-2 right-2 flex gap-1">
+        </div>
+        <div className="absolute top-2 left-2">
+          <span className="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-700">Single-Layer</span>
+        </div>
+        <div className="absolute top-2 right-2">
           <span
             className={`text-xs px-2 py-0.5 rounded ${
               route.published ? "bg-green-500 text-white" : "bg-slate-500 text-white"
@@ -379,18 +454,18 @@ function RouteCard({
 
       {/* Content */}
       <div className="p-4">
-        <h3 className="font-medium text-slate-800 dark:text-slate-100 truncate">{route.name || "Untitled Route"}</h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">{route.alias || "No alias"}</p>
+        <h3 className="font-semibold text-slate-800 dark:text-slate-100 truncate">{route.name || "Untitled Route"}</h3>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">{route.mapName || "No map selected"}</p>
 
         <div className="flex items-center gap-4 mt-3 text-xs text-slate-500 dark:text-slate-400">
           <span className="flex items-center gap-1">
             <Clock size={12} /> {route.estimatedTime} min
           </span>
           <span className="flex items-center gap-1">
-            <MapPin size={12} /> {route.stops.length} stops
+            <MapPin size={12} /> {route.stops?.length || 0} stops
           </span>
           <span className="flex items-center gap-1">
-            <Map size={12} /> {route.mapName || "No map"}
+            <Map size={12} /> {route.mapName || "—"}
           </span>
         </div>
 
@@ -581,7 +656,7 @@ function Step2MapExplanationPoints({
 }: {
   route: TourRoute;
   setRoute: (r: TourRoute) => void;
-  maps: RobotMap[];
+  maps: RobotMapWithPlaces[];
 }) {
   const selectedMap = maps.find((m) => m.id === route.mapId);
 
@@ -591,20 +666,20 @@ function Step2MapExplanationPoints({
       ...route,
       mapId,
       mapName: map?.name || "",
-      stops: [], // Reset stops when map changes
+      stops: [],
     });
   };
 
-  const handleAddPosition = (position: { id: string; name: string; x: number; y: number }) => {
+  const handleAddPosition = (place: MapPlace) => {
     const newStop: RouteStop = {
       id: `stop_${Date.now()}`,
-      name: position.name,
-      mapPosition: position.id,
-      coordinates: { x: position.x, y: position.y },
+      name: place.name,
+      mapPosition: place.name,
+      coordinates: { x: place.x, y: place.y },
       prologueText: "",
       crossTalkEnabled: false,
       crossTalkText: "",
-      broadcastContent: `Welcome to ${position.name}`,
+      broadcastContent: `Bienvenido a ${place.name}`,
       dwellTime: 10,
       order: route.stops.length,
     };
@@ -619,17 +694,16 @@ function Step2MapExplanationPoints({
   };
 
   const handleGenerateRoute = () => {
-    // Auto-generate route from all positions
     if (!selectedMap) return;
-    const newStops: RouteStop[] = selectedMap.positions.map((pos, idx) => ({
+    const newStops: RouteStop[] = selectedMap.places.map((place: MapPlace, idx: number) => ({
       id: `stop_${Date.now()}_${idx}`,
-      name: pos.name,
-      mapPosition: pos.id,
-      coordinates: { x: pos.x, y: pos.y },
+      name: place.name,
+      mapPosition: place.name,
+      coordinates: { x: place.x, y: place.y },
       prologueText: "",
       crossTalkEnabled: false,
       crossTalkText: "",
-      broadcastContent: `Welcome to ${pos.name}`,
+      broadcastContent: `Bienvenido a ${place.name}`,
       dwellTime: 10,
       order: idx,
     }));
@@ -648,30 +722,46 @@ function Step2MapExplanationPoints({
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">Select Map *</label>
-            <div className="space-y-2">
-              {maps.map((map) => (
-                <div
-                  key={map.id}
-                  onClick={() => handleSelectMap(map.id)}
-                  className={`p-4 border rounded-lg cursor-pointer transition-all ${
-                    route.mapId === map.id
-                      ? "border-pink-500 bg-pink-50 dark:bg-pink-900/20"
-                      : "border-slate-200 dark:border-slate-600 hover:border-pink-300"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-pink-100 dark:bg-pink-900/30 rounded-lg flex items-center justify-center">
-                      <Layers size={24} className="text-pink-600" />
+            {maps.length === 0 ? (
+              <div className="p-4 border border-dashed border-slate-300 dark:border-slate-600 rounded-lg text-center">
+                <Layers size={24} className="mx-auto text-slate-400 mb-2" />
+                <p className="text-sm text-slate-500">No maps found on robot</p>
+                <p className="text-xs text-slate-400 mt-1">Create maps using the robot&apos;s map tool first</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {maps.map((map) => (
+                  <div
+                    key={map.id}
+                    onClick={() => handleSelectMap(map.id)}
+                    className={`p-4 border rounded-lg cursor-pointer transition-all ${
+                      route.mapId === map.id
+                        ? "border-pink-500 bg-pink-50 dark:bg-pink-900/20"
+                        : "border-slate-200 dark:border-slate-600 hover:border-pink-300"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      {map.hasImage ? (
+                        <img
+                          src={`${getRobotApiUrl()}/api/robot-maps/${map.id}/image`}
+                          alt={map.name}
+                          className="w-12 h-12 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 bg-pink-100 dark:bg-pink-900/30 rounded-lg flex items-center justify-center">
+                          <Layers size={24} className="text-pink-600" />
+                        </div>
+                      )}
+                      <div className="flex-1">
+                        <p className="font-medium text-slate-800 dark:text-slate-100">{map.name}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">{map.places.length} positions available</p>
+                      </div>
+                      {route.mapId === map.id && <Check size={20} className="text-pink-600" />}
                     </div>
-                    <div>
-                      <p className="font-medium text-slate-800 dark:text-slate-100">{map.name}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{map.positions.length} positions available</p>
-                    </div>
-                    {route.mapId === map.id && <Check size={20} className="ml-auto text-pink-600" />}
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Explanation Mode */}
@@ -706,41 +796,50 @@ function Step2MapExplanationPoints({
           {selectedMap && (
             <>
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Available Positions</label>
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                  Positions on &quot;{selectedMap.name}&quot;
+                </label>
                 <button
                   onClick={handleGenerateRoute}
                   className="text-xs text-pink-600 hover:underline flex items-center gap-1"
                 >
-                  <Navigation size={12} /> Generate Full Route
+                  <Navigation size={12} /> Add All Points
                 </button>
               </div>
-              <div className="bg-slate-50 dark:bg-slate-700/50 rounded-lg p-3 max-h-40 overflow-y-auto">
-                {selectedMap.positions.map((pos) => {
-                  const isAdded = route.stops.some((s) => s.mapPosition === pos.id);
-                  return (
-                    <div
-                      key={pos.id}
-                      className={`flex items-center justify-between p-2 rounded ${
-                        isAdded ? "bg-green-50 dark:bg-green-900/20" : "hover:bg-slate-100 dark:hover:bg-slate-600"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <Target size={14} className="text-slate-400" />
-                        <span className="text-sm">{pos.name}</span>
+              <div className="bg-slate-50 dark:bg-slate-700/50 rounded-lg p-3 max-h-48 overflow-y-auto">
+                {selectedMap.places.length === 0 ? (
+                  <p className="text-sm text-slate-400 text-center py-4">No positions saved on this map</p>
+                ) : (
+                  selectedMap.places.map((place: MapPlace) => {
+                    const isAdded = route.stops.some((s) => s.mapPosition === place.name);
+                    return (
+                      <div
+                        key={place.id}
+                        className={`flex items-center justify-between p-2 rounded mb-1 ${
+                          isAdded ? "bg-green-50 dark:bg-green-900/20" : "hover:bg-slate-100 dark:hover:bg-slate-600"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <Target size={14} className={isAdded ? "text-green-500" : "text-slate-400"} />
+                          <span className="text-sm text-slate-700 dark:text-slate-200">{place.name}</span>
+                          <span className="text-xs text-slate-400">
+                            ({place.x.toFixed(1)}, {place.y.toFixed(1)})
+                          </span>
+                        </div>
+                        {isAdded ? (
+                          <Check size={14} className="text-green-600" />
+                        ) : (
+                          <button
+                            onClick={() => handleAddPosition(place)}
+                            className="text-xs px-2 py-1 text-pink-600 bg-pink-50 rounded hover:bg-pink-100"
+                          >
+                            + Add
+                          </button>
+                        )}
                       </div>
-                      {isAdded ? (
-                        <Check size={14} className="text-green-600" />
-                      ) : (
-                        <button
-                          onClick={() => handleAddPosition(pos)}
-                          className="text-xs text-pink-600 hover:underline"
-                        >
-                          Add
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             </>
           )}
@@ -753,7 +852,7 @@ function Step2MapExplanationPoints({
             <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-3 min-h-32">
               {route.stops.length === 0 ? (
                 <p className="text-sm text-slate-400 text-center py-8">
-                  Select positions from the map to build your route
+                  {selectedMap ? "Select positions from the map to build your route" : "Select a map first"}
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -762,13 +861,13 @@ function Step2MapExplanationPoints({
                       key={stop.id}
                       className="flex items-center gap-2 p-2 bg-pink-50 dark:bg-pink-900/20 rounded-lg"
                     >
-                      <div className="w-6 h-6 rounded-full bg-pink-600 text-white text-xs flex items-center justify-center">
+                      <div className="w-6 h-6 rounded-full bg-pink-600 text-white text-xs flex items-center justify-center font-bold">
                         {idx + 1}
                       </div>
-                      <span className="text-sm flex-1">{stop.name}</span>
+                      <span className="text-sm flex-1 text-slate-700 dark:text-slate-200">{stop.name}</span>
                       <button
                         onClick={() => handleRemoveStop(stop.id)}
-                        className="text-red-500 hover:text-red-700"
+                        className="text-red-400 hover:text-red-600"
                       >
                         <X size={14} />
                       </button>

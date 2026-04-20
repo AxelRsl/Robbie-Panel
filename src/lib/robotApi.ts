@@ -318,6 +318,80 @@ export async function getRobotSystemMaps(): Promise<{ maps: RobotSystemMap[]; co
   return apiFetch("/api/robot-maps");
 }
 
+export type MapPlace = {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  theta: number;
+  status: number;
+  type: number;
+  typeId: number;
+  time: number;
+};
+
+export async function getRobotMapPlaces(mapId: string): Promise<{ places: MapPlace[]; count: number; mapId: string }> {
+  return apiFetch(`/api/robot-maps/${mapId}/places`);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tour Routes (stored on robot)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type TourRouteData = {
+  id: string;
+  name: string;
+  alias: string;
+  description: string;
+  imageUrl: string;
+  estimatedTime: number;
+  mapId: string;
+  mapName: string;
+  stops: {
+    id: string;
+    name: string;
+    mapPosition: string;
+    coordinates?: { x: number; y: number };
+    prologueText: string;
+    crossTalkEnabled: boolean;
+    crossTalkText: string;
+    broadcastContent: string;
+    dwellTime: number;
+    order: number;
+  }[];
+  soundSettings: {
+    backgroundMusic: boolean;
+    musicVolume: number;
+    voiceVolume: number;
+  };
+  explanationMode: string;
+  published: boolean;
+  createdAt?: number;
+  updatedAt?: number;
+};
+
+export async function getTourRoutes(): Promise<TourRouteData[]> {
+  return apiFetch("/api/tour-routes");
+}
+
+export async function createTourRoute(route: TourRouteData): Promise<TourRouteData> {
+  return apiFetch("/api/tour-routes", {
+    method: "POST",
+    body: JSON.stringify(route),
+  });
+}
+
+export async function updateTourRoute(id: string, route: Partial<TourRouteData>): Promise<TourRouteData> {
+  return apiFetch(`/api/tour-routes/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(route),
+  });
+}
+
+export async function deleteTourRoute(id: string): Promise<void> {
+  await apiFetch(`/api/tour-routes/${id}`, { method: "DELETE" });
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Persona (stored on robot)
 // ─────────────────────────────────────────────────────────────────────────────
