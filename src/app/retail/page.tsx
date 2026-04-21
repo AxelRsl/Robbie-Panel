@@ -104,7 +104,7 @@ const categories = [
 ];
 
 export default function RetailPage() {
-  const { items: apiProducts, add: apiAdd, update: apiUpdate, remove: apiRemove, error: apiError, loading } = useProducts({ pollInterval: 5000 });
+  const { items: apiProducts, add: apiAdd, update: apiUpdate, remove: apiRemove, refresh: apiRefresh, error: apiError, loading } = useProducts();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("Todas");
   const [editing, setEditing] = useState<string | null>(null);
@@ -124,6 +124,7 @@ export default function RetailPage() {
       
       // Use bulk insert for better performance
       const result = await bulkCreateProducts(parsed as any[]);
+      await apiRefresh();
       alert(`${result.count} productos importados correctamente`);
     } catch (err) {
       console.error('CSV import error:', err);

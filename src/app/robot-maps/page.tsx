@@ -1,28 +1,32 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Map, RefreshCw, Folder, Archive, AlertCircle, Wifi, WifiOff, Calendar } from "lucide-react";
-import { getRobotSystemMaps, RobotSystemMap, checkHealth, getRobotApiUrl } from "@/lib/robotApi";
+import { getRobotSystemMaps, RobotSystemMap, getRobotApiUrl } from "@/lib/robotApi";
+import { getCached, setCached } from "@/lib/apiCache";
 
 export default function RobotMapsPage() {
-  const [maps, setMaps] = useState<RobotSystemMap[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [maps, setMaps] = useState<RobotSystemMap[]>(() => getCached<RobotSystemMap[]>("robot_system_maps") || []);
+  const hasData = useRef(!!getCached("robot_system_maps"));
+  const [loading, setLoading] = useState(!hasData.current);
   const [error, setError] = useState<string | null>(null);
-  const [connected, setConnected] = useState(false);
+  const [connected, setConnected] = useState(hasData.current);
 
   const loadMaps = async () => {
-    setLoading(true);
+    if (!hasData.current) setLoading(true);
     setError(null);
     try {
-      // Check connection first
-      await checkHealth();
-      setConnected(true);
-      
       const result = await getRobotSystemMaps();
+      setConnected(true);
       setMaps(result.maps);
+      setCached("robot_system_maps", result.maps);
+      hasData.current = true;
     } catch (err) {
-      setConnected(false);
-      setError(err instanceof Error ? err.message : "Error connecting to robot");
+      // Only show error if we have no data at all
+      if (!hasData.current) {
+        setConnected(false);
+        setError(err instanceof Error ? err.message : "Error connecting to robot");
+      }
     } finally {
       setLoading(false);
     }

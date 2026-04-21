@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { Bot, Wifi, WifiOff, RefreshCw, Check, AlertCircle } from "lucide-react";
-import { getRobotApiUrl, setRobotApiUrl, checkHealth } from "@/lib/robotApi";
+import { getRobotApiUrl, setRobotApiUrl } from "@/lib/robotApi";
+import { setConnectionState } from "@/lib/useRobotApi";
 
 export default function RobotSettingsPage() {
   const [robotUrl, setRobotUrl] = useState("");
@@ -16,24 +17,45 @@ export default function RobotSettingsPage() {
     checkConnection();
   }, []);
 
+  const quickHealthCheck = async (url: string) => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const res = await fetch(`${url}/api/health`, {
+        signal: controller.signal,
+        cache: "no-store",
+      });
+      const data = await res.json();
+      return data;
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+
   const checkConnection = async () => {
     setStatus("checking");
     try {
-      const health = await checkHealth();
+      const url = getRobotApiUrl();
+      const health = await quickHealthCheck(url);
       if (health.status === "ok") {
-        setStatus("connected");
-        setRobotInfo({
+        const info = {
           server: health.server,
           version: health.version,
           productCount: health.productCount,
-        });
+        };
+        setStatus("connected");
+        setRobotInfo(info);
+        setConnectionState(true, info);
       } else {
         setStatus("disconnected");
         setRobotInfo(null);
+        setConnectionState(false, null);
       }
-    } catch {
+    } catch (err) {
+      console.warn("Health check failed:", err);
       setStatus("disconnected");
       setRobotInfo(null);
+      setConnectionState(false, null);
     }
   };
 
@@ -65,21 +87,25 @@ export default function RobotSettingsPage() {
     
     // Test connection with new URL
     try {
-      const health = await checkHealth();
+      const health = await quickHealthCheck(normalizedUrl);
       if (health.status === "ok") {
-        setStatus("connected");
-        setRobotInfo({
+        const info = {
           server: health.server,
           version: health.version,
           productCount: health.productCount,
-        });
+        };
+        setStatus("connected");
+        setRobotInfo(info);
+        setConnectionState(true, info);
         setMessage("Conexión exitosa!");
       } else {
         setStatus("disconnected");
+        setConnectionState(false, null);
         setMessage("No se pudo conectar al robot");
       }
     } catch {
       setStatus("disconnected");
+      setConnectionState(false, null);
       setMessage("No se pudo conectar al robot. Verifica la IP y que el robot esté encendido.");
     }
     

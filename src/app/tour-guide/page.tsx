@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Map,
   Plus,
@@ -43,8 +43,12 @@ import {
   updateTourRoute as updateTourRouteApi,
   deleteTourRoute as deleteTourRouteApi,
   getRobotApiUrl,
+  startTourRoute,
+  stopTourRoute,
+  getTourStatus,
 } from "@/lib/robotApi";
 import type { RobotSystemMap, MapPlace, TourRouteData } from "@/lib/robotApi";
+import { getCached, setCached, isFresh } from "@/lib/apiCache";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -70,48 +74,110 @@ type RobotMapWithPlaces = RobotSystemMap & {
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function TourGuidePage() {
-  const [routes, setRoutes] = useState<TourRoute[]>([]);
-  const [maps, setMaps] = useState<RobotMapWithPlaces[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [routes, setRoutes] = useState<TourRoute[]>(() => getCached<TourRoute[]>("tour_routes") || []);
+  const [maps, setMaps] = useState<RobotMapWithPlaces[]>(() => getCached<RobotMapWithPlaces[]>("tour_maps") || []);
+  const hasCachedData = useRef(!!(getCached("tour_routes") && getCached("tour_maps")));
+  const [loading, setLoading] = useState(!hasCachedData.current);
   const [error, setError] = useState<string | null>(null);
 
   const [view, setView] = useState<"list" | "create" | "edit">("list");
   const [currentRoute, setCurrentRoute] = useState<TourRoute | null>(null);
   const [wizardStep, setWizardStep] = useState(1);
+  const [tourStatus, setTourStatus] = useState<{
+    running: boolean;
+    routeId: string | null;
+    routeName: string | null;
+    currentStop: number;
+    totalStops: number;
+    currentStopName?: string;
+  } | null>(null);
+
+  const refreshTourStatus = useCallback(async () => {
+    try {
+      const status = await getTourStatus();
+      setTourStatus(status);
+    } catch {
+      setTourStatus(null);
+    }
+  }, []);
+
+  const handleStartTour = async (routeId: string) => {
+    try {
+      await startTourRoute(routeId);
+      refreshTourStatus();
+    } catch (e: any) {
+      alert("Error starting tour: " + (e.message || "Unknown"));
+    }
+  };
+
+  const handleStopTour = async () => {
+    try {
+      await stopTourRoute();
+      setTourStatus(null);
+    } catch (e: any) {
+      alert("Error stopping tour: " + (e.message || "Unknown"));
+    }
+  };
 
   const loadData = useCallback(async () => {
-    setLoading(true);
+    // Only show full loading spinner when there's no cached data
+    if (!hasCachedData.current) {
+      setLoading(true);
+    }
     setError(null);
     try {
-      // Load routes and maps in parallel
+      // Load routes, maps and tour status in parallel
       const [routesData, mapsData] = await Promise.all([
-        getTourRoutes().catch(() => []),
-        getRobotSystemMaps().catch(() => ({ maps: [], count: 0 })),
+        getTourRoutes().catch(() => null),
+        getRobotSystemMaps().catch(() => null),
       ]);
-      setRoutes(routesData);
+      refreshTourStatus();
 
-      // Load places for each map
-      const mapsWithPlaces: RobotMapWithPlaces[] = await Promise.all(
-        mapsData.maps.map(async (m) => {
-          try {
-            const placesData = await getRobotMapPlaces(m.id);
-            return { ...m, places: placesData.places.filter((p) => p.status === 0) };
-          } catch {
-            return { ...m, places: [] };
-          }
-        })
-      );
-      setMaps(mapsWithPlaces);
+      // Only update state if we got real data (not null from catch)
+      if (routesData !== null) {
+        setRoutes(routesData);
+        setCached("tour_routes", routesData);
+      }
+
+      if (mapsData !== null) {
+        // Load places for each map
+        const mapsWithPlaces: RobotMapWithPlaces[] = await Promise.all(
+          mapsData.maps.map(async (m) => {
+            try {
+              const placesData = await getRobotMapPlaces(m.id);
+              return { ...m, places: placesData.places.filter((p) => p.status === 0) };
+            } catch {
+              return { ...m, places: [] };
+            }
+          })
+        );
+        setMaps(mapsWithPlaces);
+        setCached("tour_maps", mapsWithPlaces);
+      }
+
+      if (routesData !== null || mapsData !== null) {
+        hasCachedData.current = true;
+      }
     } catch (e: any) {
-      setError(e.message || "Failed to connect to robot");
+      // Only show error if we have no cached data to fall back on
+      if (!hasCachedData.current) {
+        setError(e.message || "Failed to connect to robot");
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [refreshTourStatus]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Poll tour status while a tour is running
+  useEffect(() => {
+    if (!tourStatus?.running) return;
+    const interval = setInterval(refreshTourStatus, 5000);
+    return () => clearInterval(interval);
+  }, [tourStatus?.running, refreshTourStatus]);
 
   const publishedRoutes = routes.filter((r) => r.published);
   const unpublishedRoutes = routes.filter((r) => !r.published);
@@ -231,6 +297,32 @@ export default function TourGuidePage() {
           </div>
         </div>
 
+        {/* Tour Running Banner */}
+        {tourStatus?.running && (
+          <div className="mb-6 bg-green-50 dark:bg-green-900/20 border border-green-300 dark:border-green-700 rounded-xl p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse" />
+                <div>
+                  <p className="text-sm font-semibold text-green-800 dark:text-green-200">
+                    Tour en ejecución: {tourStatus.routeName}
+                  </p>
+                  <p className="text-xs text-green-600 dark:text-green-400">
+                    Parada {tourStatus.currentStop + 1} de {tourStatus.totalStops}
+                    {tourStatus.currentStopName && ` — ${tourStatus.currentStopName}`}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={handleStopTour}
+                className="flex items-center gap-1.5 px-4 py-2 bg-red-600 text-white rounded-md text-sm hover:bg-red-700"
+              >
+                <Pause size={14} /> Detener Tour
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Published Routes */}
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-4">
@@ -251,9 +343,12 @@ export default function TourGuidePage() {
                   key={route.id}
                   route={route}
                   robotApiUrl={getRobotApiUrl()}
+                  isRunning={tourStatus?.running === true && tourStatus?.routeId === route.id}
                   onEdit={() => handleEdit(route)}
                   onDelete={() => handleDelete(route.id)}
                   onTogglePublish={() => handleTogglePublish(route)}
+                  onStartTour={() => handleStartTour(route.id)}
+                  onStopTour={handleStopTour}
                 />
               ))}
             </div>
@@ -280,9 +375,12 @@ export default function TourGuidePage() {
                   key={route.id}
                   route={route}
                   robotApiUrl={getRobotApiUrl()}
+                  isRunning={tourStatus?.running === true && tourStatus?.routeId === route.id}
                   onEdit={() => handleEdit(route)}
                   onDelete={() => handleDelete(route.id)}
                   onTogglePublish={() => handleTogglePublish(route)}
+                  onStartTour={() => handleStartTour(route.id)}
+                  onStopTour={handleStopTour}
                 />
               ))}
             </div>
@@ -411,15 +509,21 @@ export default function TourGuidePage() {
 function RouteCard({
   route,
   robotApiUrl,
+  isRunning,
   onEdit,
   onDelete,
   onTogglePublish,
+  onStartTour,
+  onStopTour,
 }: {
   route: TourRoute;
   robotApiUrl: string;
+  isRunning?: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onTogglePublish: () => void;
+  onStartTour?: () => void;
+  onStopTour?: () => void;
 }) {
   const mapImageUrl = route.mapId ? `${robotApiUrl}/api/robot-maps/${route.mapId}/image` : null;
 
@@ -471,6 +575,21 @@ function RouteCard({
 
         {/* Actions */}
         <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-700">
+          {isRunning ? (
+            <button
+              onClick={onStopTour}
+              className="flex items-center gap-1 px-3 py-1.5 text-xs text-white bg-red-600 rounded hover:bg-red-700"
+            >
+              <Pause size={12} /> Stop
+            </button>
+          ) : (
+            <button
+              onClick={onStartTour}
+              className="flex items-center gap-1 px-3 py-1.5 text-xs text-white bg-green-600 rounded hover:bg-green-700"
+            >
+              <Play size={12} /> Start
+            </button>
+          )}
           <button
             onClick={onEdit}
             className="flex items-center gap-1 px-3 py-1.5 text-xs text-pink-600 bg-pink-50 rounded hover:bg-pink-100"

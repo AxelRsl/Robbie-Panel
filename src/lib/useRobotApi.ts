@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import * as api from "./robotApi";
+import { getCached, setCached } from "./apiCache";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Generic hook for collections with polling
@@ -12,18 +13,19 @@ type UseCollectionOptions = {
 };
 
 export function useProducts(options: UseCollectionOptions = {}) {
-  const { pollInterval = 5000 } = options;
-  const [items, setItems] = useState<api.Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { pollInterval = 0 } = options;
+  const [items, setItems] = useState<api.Product[]>(() => getCached<api.Product[]>("products") || []);
+  const [loading, setLoading] = useState(!getCached("products"));
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
       const data = await api.getProducts();
       setItems(data);
+      setCached("products", data);
       setError(null);
     } catch (e: any) {
-      setError(e.message);
+      if (!getCached("products")) setError(e.message);
     } finally {
       setLoading(false);
     }
@@ -58,18 +60,19 @@ export function useProducts(options: UseCollectionOptions = {}) {
 }
 
 export function useMaps(options: UseCollectionOptions = {}) {
-  const { pollInterval = 5000 } = options;
-  const [items, setItems] = useState<api.RobotMap[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { pollInterval = 0 } = options;
+  const [items, setItems] = useState<api.RobotMap[]>(() => getCached<api.RobotMap[]>("maps") || []);
+  const [loading, setLoading] = useState(!getCached("maps"));
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
       const data = await api.getMaps();
       setItems(data);
+      setCached("maps", data);
       setError(null);
     } catch (e: any) {
-      setError(e.message);
+      if (!getCached("maps")) setError(e.message);
     } finally {
       setLoading(false);
     }
@@ -111,18 +114,19 @@ export function useMaps(options: UseCollectionOptions = {}) {
 }
 
 export function useTourStops(options: UseCollectionOptions = {}) {
-  const { pollInterval = 5000 } = options;
-  const [items, setItems] = useState<api.TourStop[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { pollInterval = 0 } = options;
+  const [items, setItems] = useState<api.TourStop[]>(() => getCached<api.TourStop[]>("tourStops") || []);
+  const [loading, setLoading] = useState(!getCached("tourStops"));
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
       const data = await api.getTourStops();
       setItems(data);
+      setCached("tourStops", data);
       setError(null);
     } catch (e: any) {
-      setError(e.message);
+      if (!getCached("tourStops")) setError(e.message);
     } finally {
       setLoading(false);
     }
@@ -161,17 +165,18 @@ export function useTourStops(options: UseCollectionOptions = {}) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function usePersonaConfig() {
-  const [data, setData] = useState<api.PersonaConfig | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<api.PersonaConfig | null>(() => getCached<api.PersonaConfig>("personaConfig") || null);
+  const [loading, setLoading] = useState(!getCached("personaConfig"));
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
       const config = await api.getPersonaConfig();
       setData(config);
+      setCached("personaConfig", config);
       setError(null);
     } catch (e: any) {
-      setError(e.message);
+      if (!getCached("personaConfig")) setError(e.message);
     } finally {
       setLoading(false);
     }
@@ -190,17 +195,18 @@ export function usePersonaConfig() {
 }
 
 export function useCompanyConfig() {
-  const [data, setData] = useState<api.CompanyConfig | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<api.CompanyConfig | null>(() => getCached<api.CompanyConfig>("companyConfig") || null);
+  const [loading, setLoading] = useState(!getCached("companyConfig"));
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
       const config = await api.getCompanyConfig();
       setData(config);
+      setCached("companyConfig", config);
       setError(null);
     } catch (e: any) {
-      setError(e.message);
+      if (!getCached("companyConfig")) setError(e.message);
     } finally {
       setLoading(false);
     }
@@ -222,37 +228,97 @@ export function useCompanyConfig() {
 // Connection status hook
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Module-level state survives page navigations (component re-mounts)
+let _lastConnected = false;
+let _lastRobotInfo: { server: string; version: string; productCount: number } | null = null;
+let _failCount = 0;
+
+// Subscribers for cross-component connection state updates
+const _listeners = new Set<() => void>();
+const _notifyListeners = () => _listeners.forEach((l) => l());
+
+// External setter — lets other pages (e.g., settings) push a successful connection
+export function setConnectionState(
+  connected: boolean,
+  info: { server: string; version: string; productCount: number } | null
+) {
+  _lastConnected = connected;
+  _lastRobotInfo = info;
+  _failCount = 0;
+  _notifyListeners();
+}
+
 export function useRobotConnection() {
-  const [connected, setConnected] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const [connected, setConnected] = useState(_lastConnected);
+  const [checking, setChecking] = useState(!_lastConnected);
   const [robotInfo, setRobotInfo] = useState<{
     server: string;
     version: string;
     productCount: number;
-  } | null>(null);
+  } | null>(_lastRobotInfo);
 
   const check = useCallback(async () => {
     setChecking(true);
     try {
       const health = await api.checkHealth();
-      setConnected(health.status === "ok");
-      setRobotInfo({
+      const isOk = health.status === "ok";
+      _lastConnected = isOk;
+      _lastRobotInfo = {
         server: health.server,
         version: health.version,
         productCount: health.productCount,
-      });
+      };
+      _failCount = 0;
+      setConnected(isOk);
+      setRobotInfo(_lastRobotInfo);
     } catch {
-      setConnected(false);
-      setRobotInfo(null);
+      _failCount++;
+      // Only mark offline after 2 consecutive failures
+      if (_failCount >= 2) {
+        _lastConnected = false;
+        _lastRobotInfo = null;
+        setConnected(false);
+        setRobotInfo(null);
+      }
     } finally {
       setChecking(false);
     }
   }, []);
 
   useEffect(() => {
-    check();
-    const interval = setInterval(check, 10000); // Check every 10s
-    return () => clearInterval(interval);
+    // Only check if we don't already have a recent connected state
+    if (!_lastConnected) check();
+    const interval = setInterval(check, 15000);
+
+    // Listen for external state updates (e.g., from settings page)
+    const onExternalUpdate = () => {
+      setConnected(_lastConnected);
+      setRobotInfo(_lastRobotInfo);
+      setChecking(false);
+    };
+    _listeners.add(onExternalUpdate);
+
+    // Auto-reconnect when browser regains network
+    const onOnline = () => {
+      _failCount = 0;
+      check();
+    };
+    window.addEventListener("online", onOnline);
+
+    // Also re-check when tab becomes visible again
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        check();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      clearInterval(interval);
+      _listeners.delete(onExternalUpdate);
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [check]);
 
   return { connected, checking, robotInfo, check };

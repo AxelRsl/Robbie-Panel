@@ -184,8 +184,8 @@ export function subscribeToCollection<T>(
   // Initial fetch
   poll();
   
-  // Poll every 5 seconds
-  const interval = setInterval(poll, 5000);
+  // Poll every 30 seconds (robot has limited HTTP capacity)
+  const interval = setInterval(poll, 30000);
   
   return () => {
     active = false;
@@ -212,8 +212,8 @@ export function subscribeToDocument<T>(
   // Initial fetch
   poll();
   
-  // Poll every 5 seconds
-  const interval = setInterval(poll, 5000);
+  // Poll every 30 seconds (robot has limited HTTP capacity)
+  const interval = setInterval(poll, 30000);
   
   return () => {
     active = false;

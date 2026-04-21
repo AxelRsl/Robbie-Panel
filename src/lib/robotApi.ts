@@ -24,26 +24,85 @@ export const getRobotApiUrl = (): string => getBaseUrl();
 // Generic fetch helper
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function apiFetch<T>(
+async function apiFetchSingle<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit,
+  timeoutMs: number
 ): Promise<T> {
   const url = `${getBaseUrl()}${endpoint}`;
-  
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: "Unknown error" }));
-    throw new Error(error.error || `HTTP ${response.status}`);
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers,
+      },
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: "Unknown error" }));
+      throw new Error(error.error || `HTTP ${response.status}`);
+    }
+
+    return response.json();
+  } catch (e: any) {
+    if (e.name === "AbortError") {
+      throw new Error(`Request timeout after ${timeoutMs}ms: ${endpoint}`);
+    }
+    throw e;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+// Deduplicate concurrent GET requests to the same endpoint
+const _inflight = new Map<string, Promise<any>>();
+
+async function apiFetch<T>(
+  endpoint: string,
+  options: RequestInit = {},
+  timeoutMs = 8000
+): Promise<T> {
+  const method = (options.method || "GET").toUpperCase();
+  const canRetry = method === "GET";
+  const maxAttempts = canRetry ? 3 : 1;
+
+  // Dedupe identical in-flight GETs (prevents overwhelming the robot)
+  const dedupKey = canRetry ? `${method} ${endpoint}` : null;
+  if (dedupKey && _inflight.has(dedupKey)) {
+    return _inflight.get(dedupKey) as Promise<T>;
   }
 
-  return response.json();
+  const exec = (async () => {
+    let lastError: any;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        return await apiFetchSingle<T>(endpoint, options, timeoutMs);
+      } catch (e: any) {
+        lastError = e;
+        const msg = String(e?.message || "");
+        const isTimeout = msg.includes("timeout");
+        const isNetwork = msg.includes("Failed to fetch") || msg.includes("NetworkError");
+        if (!isTimeout && !isNetwork) break;
+        if (attempt < maxAttempts - 1) {
+          // Exponential backoff: 500ms, 1500ms
+          await new Promise((r) => setTimeout(r, 500 * (attempt + 1) * (attempt + 1)));
+        }
+      }
+    }
+    throw lastError;
+  })();
+
+  if (dedupKey) {
+    _inflight.set(dedupKey, exec);
+    exec.finally(() => _inflight.delete(dedupKey));
+  }
+
+  return exec;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -56,7 +115,7 @@ export async function checkHealth(): Promise<{
   version: string;
   productCount: number;
 }> {
-  return apiFetch("/api/health");
+  return apiFetch("/api/health", {}, 10000);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -390,6 +449,25 @@ export async function updateTourRoute(id: string, route: Partial<TourRouteData>)
 
 export async function deleteTourRoute(id: string): Promise<void> {
   await apiFetch(`/api/tour-routes/${id}`, { method: "DELETE" });
+}
+
+export async function startTourRoute(id: string): Promise<{ success: boolean; message: string; stops: number }> {
+  return apiFetch(`/api/tour-routes/${id}/start`, { method: "POST" });
+}
+
+export async function stopTourRoute(): Promise<{ success: boolean; message: string }> {
+  return apiFetch("/api/tour-routes/stop", { method: "POST" });
+}
+
+export async function getTourStatus(): Promise<{
+  running: boolean;
+  routeId: string | null;
+  routeName: string | null;
+  currentStop: number;
+  totalStops: number;
+  currentStopName?: string;
+}> {
+  return apiFetch("/api/tour-routes/status");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

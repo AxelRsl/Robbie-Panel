@@ -12,34 +12,16 @@ import {
   RefreshCw,
   Loader2,
 } from "lucide-react";
-import { checkHealth } from "@/lib/robotApi";
+import { useRobotConnection } from "@/lib/useRobotApi";
 
 export default function QualityPage() {
-  const [connected, setConnected] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const { connected, checking, check: checkConnection } = useRobotConnection();
   const [robotUrl, setRobotUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const url = typeof window !== "undefined" ? localStorage.getItem("robotApiUrl") : null;
     setRobotUrl(url);
-    checkConnection(url);
   }, []);
-
-  const checkConnection = async (url: string | null) => {
-    setChecking(true);
-    try {
-      if (url) {
-        const health = await checkHealth();
-        setConnected(health.status === "ok");
-      } else {
-        setConnected(false);
-      }
-    } catch {
-      setConnected(false);
-    } finally {
-      setChecking(false);
-    }
-  };
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -50,7 +32,7 @@ export default function QualityPage() {
           <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Robot Quality Assurance</h1>
         </div>
         <button
-          onClick={() => checkConnection(robotUrl)}
+          onClick={() => checkConnection()}
           disabled={checking}
           className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
         >

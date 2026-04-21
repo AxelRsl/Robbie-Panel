@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Bot, Save, RotateCcw, Volume2, Info, ChevronDown, Wifi, WifiOff, AlertCircle } from "lucide-react";
-import { getRobotPersona, saveRobotPersona, checkHealth, RobotPersonaConfig } from "@/lib/robotApi";
+import { getRobotPersona, saveRobotPersona, RobotPersonaConfig } from "@/lib/robotApi";
+import { getCached, setCached } from "@/lib/apiCache";
 
 type ConversationStyle = "formal" | "natural" | "concise" | "friendly" | "professional";
 
@@ -77,11 +78,12 @@ const voices = [
 ];
 
 export default function PersonaPage() {
-  const [config, setConfig] = useState<PersonaConfig>(defaultPersona);
+  const [config, setConfig] = useState<PersonaConfig>(() => getCached<PersonaConfig>("persona_config") || defaultPersona);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [connected, setConnected] = useState(false);
+  const hasData = useRef(!!getCached("persona_config"));
+  const [loading, setLoading] = useState(!hasData.current);
+  const [connected, setConnected] = useState(hasData.current);
   const [error, setError] = useState<string | null>(null);
   const [expandedSections, setExpandedSections] = useState({
     basic: true,
@@ -93,20 +95,25 @@ export default function PersonaPage() {
   // Load persona from robot
   useEffect(() => {
     const loadPersona = async () => {
-      setLoading(true);
+      if (!hasData.current) setLoading(true);
       setError(null);
       try {
-        await checkHealth();
-        setConnected(true);
         const robotPersona = await getRobotPersona();
-        setConfig((prev) => ({ 
-          ...prev, 
+        setConnected(true);
+        const merged = { 
+          ...config, 
           ...robotPersona,
           conversationStyles: (robotPersona.conversationStyles || []) as ConversationStyle[]
-        }));
+        };
+        setConfig(merged);
+        setCached("persona_config", merged);
+        hasData.current = true;
       } catch (err) {
-        setConnected(false);
-        setError(err instanceof Error ? err.message : "Error connecting to robot");
+        // Only show error if we have no data at all
+        if (!hasData.current) {
+          setConnected(false);
+          setError(err instanceof Error ? err.message : "Error connecting to robot");
+        }
       } finally {
         setLoading(false);
       }
