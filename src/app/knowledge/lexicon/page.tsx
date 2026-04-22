@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { BookText, Plus, Pencil, Trash2, Search, Check, X } from "lucide-react";
-import { useCollection } from "@/lib/useFirestore";
-import { Collections } from "@/lib/firestore";
+
 
 type LexiconItem = {
   id: string;
@@ -36,19 +35,10 @@ const defaultLexicon: LexiconItem[] = [
 const categories = ["Marca", "Técnico", "Producto", "Ubicación", "Operación"];
 
 export default function CustomLexiconPage() {
-  const { items: fsItems, add: fsAdd, update: fsUpdate, remove: fsRemove } =
-    useCollection<LexiconItem>(Collections.CUSTOM_LEXICON);
-
   const [items, setItems] = useState<LexiconItem[]>(defaultLexicon);
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<LexiconItem | null>(null);
-
-  useEffect(() => {
-    if (fsItems.length > 0) {
-      setItems(fsItems);
-    }
-  }, [fsItems]);
 
   const filtered = useMemo(() => {
     const normalized = query.toLowerCase();
@@ -75,21 +65,11 @@ export default function CustomLexiconPage() {
       return;
     }
 
-    const { id, ...data } = form;
-    const isNew = !fsItems.find((item) => item.id === id);
-
-    try {
-      if (isNew) {
-        await fsAdd(id, data as any);
-      } else {
-        await fsUpdate(id, data as any);
-      }
-    } catch (error) {
-      console.error("Save failed:", error);
-      return;
-    }
-
-    setItems((prev) => prev.map((item) => (item.id === id ? form : item)));
+    setItems((prev) => {
+      const exists = prev.find((item) => item.id === form.id);
+      if (exists) return prev.map((item) => (item.id === form.id ? form : item));
+      return [form, ...prev];
+    });
     cancelEdit();
   };
 
@@ -108,11 +88,6 @@ export default function CustomLexiconPage() {
   };
 
   const removeItem = async (id: string) => {
-    try {
-      await fsRemove(id);
-    } catch (error) {
-      console.error("Delete failed:", error);
-    }
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
 

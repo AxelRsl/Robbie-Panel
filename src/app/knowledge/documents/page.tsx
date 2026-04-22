@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Plus, Pencil, Trash2, Search, Check, X, Upload, FileUp } from "lucide-react";
-import { useCollection } from "@/lib/useFirestore";
-import { Collections } from "@/lib/firestore";
+
 
 // TODO: File upload functionality requires robot API extension
 // For now, documents are managed locally on the robot
@@ -32,9 +31,6 @@ const statusBadge: Record<KnowledgeDocument["status"], string> = {
 };
 
 export default function KnowledgeDocumentsPage() {
-  const { items: fsItems, add: fsAdd, update: fsUpdate, remove: fsRemove } =
-    useCollection<KnowledgeDocument>(Collections.KNOWLEDGE_DOCUMENTS, "updatedAt");
-
   const [documents, setDocuments] = useState<KnowledgeDocument[]>(defaultDocuments);
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -45,10 +41,6 @@ export default function KnowledgeDocumentsPage() {
   const [uploadError, setUploadError] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    setDocuments(fsItems);
-  }, [fsItems]);
 
   const filtered = useMemo(() => {
     const normalized = query.toLowerCase();
@@ -75,21 +67,11 @@ export default function KnowledgeDocumentsPage() {
       return;
     }
 
-    const { id, ...data } = form;
-    const isNew = !fsItems.find((item) => item.id === id);
-
-    try {
-      if (isNew) {
-        await fsAdd(id, data as any);
-      } else {
-        await fsUpdate(id, data as any);
-      }
-    } catch (error) {
-      console.error("Save failed:", error);
-      return;
-    }
-
-    setDocuments((prev) => prev.map((item) => (item.id === id ? form : item)));
+    setDocuments((prev) => {
+      const exists = prev.find((item) => item.id === form.id);
+      if (exists) return prev.map((item) => (item.id === form.id ? form : item));
+      return [form, ...prev];
+    });
     cancelEdit();
   };
 
@@ -100,11 +82,7 @@ export default function KnowledgeDocumentsPage() {
   };
 
   const removeDoc = async (id: string) => {
-    try {
-      await fsRemove(id);
-    } catch (error) {
-      console.error("Delete failed:", error);
-    }
+    setDocuments((prev) => prev.filter((item) => item.id !== id));
   };
 
   const formatBytes = (bytes: number) => {
@@ -158,7 +136,8 @@ export default function KnowledgeDocumentsPage() {
 
     const extension = getExtension(selectedFile.name).toUpperCase() || "FILE";
     const id = `doc_${Date.now()}`;
-    const payload: Omit<KnowledgeDocument, "id"> = {
+    const newDoc: KnowledgeDocument = {
+      id,
       fileName: selectedFile.name,
       status: "Ready",
       fileSize: formatBytes(selectedFile.size),
@@ -169,9 +148,9 @@ export default function KnowledgeDocumentsPage() {
 
     setIsUploading(true);
     try {
-      await fsAdd(id, payload as any);
-      // TODO: File upload to robot requires API extension
-      // For now, just save the metadata
+      // Simulate network request
+      await new Promise(resolve => setTimeout(resolve, 500));
+      setDocuments(prev => [newDoc, ...prev]);
       setShowUploadModal(false);
       setSelectedFile(null);
       setUploadError("");

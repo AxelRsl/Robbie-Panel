@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Users, Plus, Pencil, Trash2, X, Check, Shield, ShieldCheck, ShieldAlert } from "lucide-react";
-import { useCollection } from "@/lib/useFirestore";
-import { Collections } from "@/lib/firestore";
+
 
 type User = {
   id: string;
@@ -29,29 +28,21 @@ const defaultUsers: User[] = [
 ];
 
 export default function UserManagementPage() {
-  const { items: fsItems, add: fsAdd, update: fsUpdate, remove: fsRemove } = useCollection<User>(Collections.USERS);
   const [users, setUsers] = useState<User[]>(defaultUsers);
   const [editing, setEditing] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<User | null>(null);
 
-  useEffect(() => {
-    if (fsItems.length > 0) setUsers(fsItems);
-  }, [fsItems]);
-
   const handleEdit = (u: User) => { setEditing(u.id); setEditForm({ ...u }); };
   const handleSave = async () => {
     if (!editForm) return;
-    const { id, ...data } = editForm;
-    const isNew = !fsItems.find((u) => u.id === id);
-    try {
-      if (isNew) await fsAdd(id, data as any);
-      else await fsUpdate(id, data as any);
-    } catch (e) { console.error("Save failed:", e); }
-    setUsers((prev) => prev.map((u) => (u.id === editForm.id ? editForm : u)));
+    setUsers((prev) => {
+      const exists = prev.find((u) => u.id === editForm.id);
+      if (exists) return prev.map((u) => (u.id === editForm.id ? editForm : u));
+      return [...prev, editForm];
+    });
     setEditing(null); setEditForm(null);
   };
   const handleDelete = async (id: string) => {
-    try { await fsRemove(id); } catch (e) { console.error("Delete failed:", e); }
     setUsers((prev) => prev.filter((u) => u.id !== id));
   };
   const handleAdd = () => {

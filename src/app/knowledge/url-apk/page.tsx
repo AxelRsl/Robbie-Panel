@@ -11,8 +11,7 @@ import {
   X,
   MinusCircle,
 } from "lucide-react";
-import { useCollection } from "@/lib/useFirestore";
-import { Collections } from "@/lib/firestore";
+
 
 type UrlAppItem = {
   id: string;
@@ -80,8 +79,7 @@ function isValidUrl(value: string) {
 }
 
 export default function UrlAndApkPage() {
-  const { items: fsItems, add: fsAdd, update: fsUpdate, remove: fsRemove } =
-    useCollection<UrlAppItem>(Collections.KNOWLEDGE_URL_APPS, "updatedAt");
+  const [localItems, setLocalItems] = useState<UrlAppItem[]>([]);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -91,12 +89,12 @@ export default function UrlAndApkPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const orderedItems = useMemo(() => {
-    return [...fsItems].sort((a, b) => {
+    return [...localItems].sort((a, b) => {
       const aTs = a.updatedAt ?? a.createdAt ?? 0;
       const bTs = b.updatedAt ?? b.createdAt ?? 0;
       return bTs - aTs;
     });
-  }, [fsItems]);
+  }, [localItems]);
 
   const pageCount = Math.max(1, Math.ceil(orderedItems.length / PAGE_SIZE));
   const startIndex = (currentPage - 1) * PAGE_SIZE;
@@ -211,24 +209,23 @@ export default function UrlAndApkPage() {
 
     setSaving(true);
     try {
-      if (editingId) {
-        await fsUpdate(id, payload as Partial<UrlAppItem>);
-      } else {
-        await fsAdd(id, payload as Omit<UrlAppItem, "id">);
-      }
+      setLocalItems((prev) => {
+        if (editingId) {
+          return prev.map((item) => (item.id === id ? { ...item, ...payload } : item));
+        } else {
+          return [...prev, { ...payload, id } as UrlAppItem];
+        }
+      });
       resetModal();
     } catch (error) {
       console.error("Save failed:", error);
+    } finally {
       setSaving(false);
     }
   };
 
   const removeItem = async (id: string) => {
-    try {
-      await fsRemove(id);
-    } catch (error) {
-      console.error("Delete failed:", error);
-    }
+    setLocalItems((prev) => prev.filter((item) => item.id !== id));
   };
 
   const goPrevPage = () => {

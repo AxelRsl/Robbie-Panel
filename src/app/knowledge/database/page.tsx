@@ -12,8 +12,7 @@ import {
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
-import { useCollection } from "@/lib/useFirestore";
-import { Collections } from "@/lib/firestore";
+
 
 type QAPair = {
   id: string;
@@ -53,21 +52,12 @@ const defaultQA: QAPair[] = [
 const qCategories = ["Todas", "General", "Configuración", "Soporte", "Productos"];
 
 export default function KnowledgeDatabasePage() {
-  const { items: fsItems, add: fsAdd, update: fsUpdate, remove: fsRemove } =
-    useCollection<QAPair>(Collections.QA_PAIRS);
-
   const [qaList, setQaList] = useState<QAPair[]>(defaultQA);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("Todas");
   const [editing, setEditing] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<QAPair | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-
-  useEffect(() => {
-    if (fsItems.length > 0) {
-      setQaList(fsItems);
-    }
-  }, [fsItems]);
 
   const filtered = qaList.filter((qa) => {
     const matchSearch =
@@ -87,31 +77,16 @@ export default function KnowledgeDatabasePage() {
       return;
     }
 
-    const { id, ...data } = editForm;
-    const isNew = !fsItems.find((q) => q.id === id);
-
-    try {
-      if (isNew) {
-        await fsAdd(id, data as any);
-      } else {
-        await fsUpdate(id, data as any);
-      }
-    } catch (error) {
-      console.error("Save failed:", error);
-      return;
-    }
-
-    setQaList((prev) => prev.map((q) => (q.id === editForm.id ? editForm : q)));
+    setQaList((prev) => {
+      const exists = prev.find((q) => q.id === editForm.id);
+      if (exists) return prev.map((q) => (q.id === editForm.id ? editForm : q));
+      return [...prev, editForm];
+    });
     setEditing(null);
     setEditForm(null);
   };
 
   const handleDelete = async (id: string) => {
-    try {
-      await fsRemove(id);
-    } catch (error) {
-      console.error("Delete failed:", error);
-    }
     setQaList((prev) => prev.filter((q) => q.id !== id));
   };
 

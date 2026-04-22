@@ -12,8 +12,7 @@ import {
   ToggleLeft,
   ToggleRight,
 } from "lucide-react";
-import { useCollection } from "@/lib/useFirestore";
-import { Collections } from "@/lib/firestore";
+
 
 type ScheduleTask = {
   id: string;
@@ -44,34 +43,24 @@ const defaultTasks: ScheduleTask[] = [
 ];
 
 export default function SchedulePage() {
-  const { items: fsItems, add: fsAdd, update: fsUpdate, remove: fsRemove } = useCollection<ScheduleTask>(Collections.SCHEDULES);
   const [tasks, setTasks] = useState<ScheduleTask[]>(defaultTasks);
   const [editing, setEditing] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<ScheduleTask | null>(null);
 
-  useEffect(() => {
-    if (fsItems.length > 0) setTasks(fsItems);
-  }, [fsItems]);
-
   const handleEdit = (task: ScheduleTask) => { setEditing(task.id); setEditForm({ ...task }); };
   const handleSave = async () => {
     if (!editForm) return;
-    const { id, ...data } = editForm;
-    const isNew = !fsItems.find((t) => t.id === id);
-    try {
-      if (isNew) await fsAdd(id, data as any);
-      else await fsUpdate(id, data as any);
-    } catch (e) { console.error("Save failed:", e); }
-    setTasks((prev) => prev.map((t) => (t.id === editForm.id ? editForm : t)));
+    setTasks((prev) => {
+      const exists = prev.find((t) => t.id === editForm.id);
+      if (exists) return prev.map((t) => (t.id === editForm.id ? editForm : t));
+      return [...prev, editForm];
+    });
     setEditing(null); setEditForm(null);
   };
   const handleDelete = async (id: string) => {
-    try { await fsRemove(id); } catch (e) { console.error("Delete failed:", e); }
     setTasks((prev) => prev.filter((t) => t.id !== id));
   };
   const toggleEnabled = async (id: string) => {
-    const task = tasks.find((t) => t.id === id);
-    if (task) { try { await fsUpdate(id, { enabled: !task.enabled }); } catch (e) { /* local fallback */ } }
     setTasks((prev) => prev.map((t) => t.id === id ? { ...t, enabled: !t.enabled } : t));
   };
   const handleAdd = () => {

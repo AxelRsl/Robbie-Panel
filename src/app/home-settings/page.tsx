@@ -18,8 +18,7 @@ import {
   X,
   Check,
 } from "lucide-react";
-import { useCollection } from "@/lib/useFirestore";
-import { Collections } from "@/lib/firestore";
+
 
 type TileConfig = {
   id: string;
@@ -106,14 +105,9 @@ const availableActions = [
 ];
 
 export default function HomeSettingsPage() {
-  const { items: fsItems, add: fsAdd, update: fsUpdate, remove: fsRemove } = useCollection<TileConfig>(Collections.HOME_TILES);
   const [tiles, setTiles] = useState<TileConfig[]>(defaultTiles);
   const [editing, setEditing] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<TileConfig | null>(null);
-
-  useEffect(() => {
-    if (fsItems.length > 0) setTiles(fsItems);
-  }, [fsItems]);
 
   const handleEdit = (tile: TileConfig) => {
     setEditing(tile.id);
@@ -122,19 +116,16 @@ export default function HomeSettingsPage() {
 
   const handleSave = async () => {
     if (!editForm) return;
-    const { id, ...data } = editForm;
-    const isNew = !fsItems.find((t) => t.id === id);
-    try {
-      if (isNew) await fsAdd(id, data as any);
-      else await fsUpdate(id, data as any);
-    } catch (e) { console.error("Save failed:", e); }
-    setTiles((prev) => prev.map((t) => (t.id === editForm.id ? editForm : t)));
+    setTiles((prev) => {
+      const exists = prev.find((t) => t.id === editForm.id);
+      if (exists) return prev.map((t) => (t.id === editForm.id ? editForm : t));
+      return [...prev, editForm];
+    });
     setEditing(null);
     setEditForm(null);
   };
 
   const handleDelete = async (id: string) => {
-    try { await fsRemove(id); } catch (e) { console.error("Delete failed:", e); }
     setTiles((prev) => prev.filter((t) => t.id !== id));
   };
 
