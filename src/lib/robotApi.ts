@@ -437,26 +437,26 @@ export async function createTourRoute(route: TourRouteData): Promise<TourRouteDa
   return apiFetch("/api/tour-routes", {
     method: "POST",
     body: JSON.stringify(route),
-  });
+  }, 15000);
 }
 
 export async function updateTourRoute(id: string, route: Partial<TourRouteData>): Promise<TourRouteData> {
   return apiFetch(`/api/tour-routes/${id}`, {
     method: "PUT",
     body: JSON.stringify(route),
-  });
+  }, 15000);
 }
 
 export async function deleteTourRoute(id: string): Promise<void> {
-  await apiFetch(`/api/tour-routes/${id}`, { method: "DELETE" });
+  await apiFetch(`/api/tour-routes/${id}`, { method: "DELETE" }, 15000);
 }
 
 export async function startTourRoute(id: string): Promise<{ success: boolean; message: string; stops: number }> {
-  return apiFetch(`/api/tour-routes/${id}/start`, { method: "POST" });
+  return apiFetch(`/api/tour-routes/${id}/start`, { method: "POST" }, 20000);
 }
 
 export async function stopTourRoute(): Promise<{ success: boolean; message: string }> {
-  return apiFetch("/api/tour-routes/stop", { method: "POST" });
+  return apiFetch("/api/tour-routes/stop", { method: "POST" }, 20000);
 }
 
 export async function getTourStatus(): Promise<{
@@ -504,5 +504,5 @@ export async function saveRobotPersona(config: RobotPersonaConfig): Promise<Robo
   return apiFetch("/api/persona", {
     method: "PUT",
     body: JSON.stringify(config),
-  });
+  }, 15000);
 }

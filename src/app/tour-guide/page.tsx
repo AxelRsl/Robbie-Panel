@@ -104,19 +104,28 @@ export default function TourGuidePage() {
   const handleStartTour = async (routeId: string) => {
     try {
       await startTourRoute(routeId);
-      refreshTourStatus();
     } catch (e: any) {
-      alert("Error starting tour: " + (e.message || "Unknown"));
+      // If it's a timeout, the robot likely received the command — check status instead of showing error
+      const isTimeout = String(e?.message || "").includes("timeout");
+      if (!isTimeout) {
+        alert("Error starting tour: " + (e.message || "Unknown"));
+      }
     }
+    // Always check status — the robot may have started even if we timed out
+    refreshTourStatus();
   };
 
   const handleStopTour = async () => {
     try {
       await stopTourRoute();
-      setTourStatus(null);
     } catch (e: any) {
-      alert("Error stopping tour: " + (e.message || "Unknown"));
+      const isTimeout = String(e?.message || "").includes("timeout");
+      if (!isTimeout) {
+        alert("Error stopping tour: " + (e.message || "Unknown"));
+      }
     }
+    setTourStatus(null);
+    refreshTourStatus();
   };
 
   const loadData = useCallback(async () => {
