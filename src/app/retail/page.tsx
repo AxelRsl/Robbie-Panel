@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect } from "react";
 import {
@@ -185,8 +185,8 @@ export default function RetailPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <ShoppingCart className="text-pink-600 dark:text-pink-400" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Retail Mode</h1>
+          <ShoppingCart className="text-[#e91e63] dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-heading font-bold text-slate-800 dark:text-slate-100">Retail Mode</h1>
           <span className="text-sm text-slate-500 dark:text-slate-400">
             {products.length} products
           </span>
@@ -210,7 +210,7 @@ export default function RetailPage() {
       </div>
 
       {/* Search + Filters */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 mb-4">
+      <div className="glass-panel rounded-xl p-4 mb-4">
         <div className="flex items-center gap-4">
           <div className="flex-1 relative">
             <Search
@@ -247,7 +247,7 @@ export default function RetailPage() {
         {filtered.map((product) => (
           <div
             key={product.id}
-            className={`bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden ${
+            className={`glass-card rounded-xl overflow-hidden ${
               !product.inStock ? "opacity-60" : ""
             }`}
           >

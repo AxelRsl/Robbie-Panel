@@ -53,7 +53,9 @@ async function apiFetchSingle<T>(
     if (e.name === "AbortError") {
       throw new Error(`Request timeout after ${timeoutMs}ms: ${endpoint}`);
     }
-    throw e;
+    // Wrap native TypeError ("Failed to fetch") into a plain Error
+    // so Next.js dev overlay does not display it as an unhandled crash
+    throw new Error(e?.message || `Network error: ${endpoint}`);
   } finally {
     clearTimeout(timeout);
   }

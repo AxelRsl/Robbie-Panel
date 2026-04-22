@@ -116,18 +116,18 @@ export default function RobotSettingsPage() {
     <div className="max-w-2xl mx-auto">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <Bot className="text-blue-600" size={24} />
-        <h1 className="text-xl font-semibold text-gray-800">Configuración del Robot</h1>
+        <Bot className="text-[#e91e63]" size={24} />
+        <h1 className="text-xl font-heading font-bold text-slate-800 dark:text-slate-100">Configuración del Robot</h1>
       </div>
 
       {/* Connection Status Card */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+      <div className="glass-panel rounded-xl p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-medium text-gray-700">Estado de Conexión</h2>
+          <h2 className="text-lg font-heading font-semibold text-slate-700 dark:text-slate-200">Estado de Conexión</h2>
           <button
             onClick={checkConnection}
             disabled={status === "checking"}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-[#e91e63] hover:bg-pink-50/60 dark:hover:bg-pink-900/20 rounded-md transition-colors"
           >
             <RefreshCw size={14} className={status === "checking" ? "animate-spin" : ""} />
             Verificar
@@ -166,8 +166,8 @@ export default function RobotSettingsPage() {
       </div>
 
       {/* Robot URL Configuration */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-        <h2 className="text-lg font-medium text-gray-700 mb-4">URL del Robot</h2>
+      <div className="glass-panel rounded-xl p-6">
+        <h2 className="text-lg font-heading font-semibold text-slate-700 dark:text-slate-200 mb-4">URL del Robot</h2>
         
         <div className="space-y-4">
           <div>
@@ -204,7 +204,7 @@ export default function RobotSettingsPage() {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="w-full py-2.5 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-full py-2.5 bg-[#e91e63] text-white rounded-md text-sm font-medium hover:bg-pink-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {saving ? "Guardando..." : "Guardar y Conectar"}
           </button>
@@ -212,7 +212,7 @@ export default function RobotSettingsPage() {
       </div>
 
       {/* Help Section */}
-      <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+      <div className="mt-6 glass-panel rounded-xl p-4 border-l-4 border-l-[#e91e63]">
         <h3 className="text-sm font-medium text-blue-800 mb-2">¿Cómo encontrar la IP del robot?</h3>
         <ol className="text-xs text-blue-700 space-y-1 list-decimal list-inside">
           <li>Asegúrate de que el robot esté conectado a la misma red WiFi que tu computadora</li>

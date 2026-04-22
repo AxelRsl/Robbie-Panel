@@ -187,8 +187,8 @@ export default function KnowledgeDocumentsPage() {
     <div className="max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <FileText className="text-pink-600 dark:text-pink-400" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Knowledge Documents</h1>
+          <FileText className="text-[#e91e63] dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-heading font-bold text-slate-800 dark:text-slate-100">Knowledge Documents</h1>
           <span className="text-sm text-slate-500 dark:text-slate-400">{documents.length} documentos</span>
         </div>
         <button
@@ -199,7 +199,7 @@ export default function KnowledgeDocumentsPage() {
         </button>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 mb-4">
+      <div className="glass-panel rounded-xl p-4 mb-4">
         <div className="relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -211,8 +211,8 @@ export default function KnowledgeDocumentsPage() {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
-        <div className="grid grid-cols-12 gap-3 px-4 py-3 text-xs font-semibold text-slate-500 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/50">
+      <div className="glass-panel rounded-xl overflow-hidden">
+        <div className="grid grid-cols-12 gap-3 px-4 py-3 text-xs font-semibold text-slate-500 border-b border-pink-200/20 dark:border-slate-700 bg-white/30 dark:bg-slate-700/30">
           <span className="col-span-4">File Name</span>
           <span className="col-span-2">Status</span>
           <span className="col-span-1">Size</span>
@@ -319,7 +319,7 @@ export default function KnowledgeDocumentsPage() {
 
       {showUploadModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="w-full max-w-xl bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700">
+          <div className="w-full max-w-xl glass-panel rounded-xl shadow-2xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-700">
               <h2 className="text-2xl font-semibold text-slate-800 dark:text-slate-100">Document Upload</h2>
               <button

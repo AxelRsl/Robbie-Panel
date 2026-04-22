@@ -241,11 +241,11 @@ export default function UrlAndApkPage() {
 
   return (
     <div className="max-w-7xl">
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm">
+      <div className="glass-panel rounded-xl overflow-hidden">
         <div className="px-4 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-slate-900 dark:text-slate-100">
             <Globe size={20} className="text-pink-600" />
-            <h1 className="text-[30px] leading-none font-semibold">Website & Third-party APK</h1>
+            <h1 className="text-[30px] leading-none font-heading font-bold">Website & Third-party APK</h1>
           </div>
           <button
             onClick={openCreate}
@@ -258,7 +258,7 @@ export default function UrlAndApkPage() {
 
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
+            <thead className="bg-white/30 dark:bg-slate-700/30 border-b border-pink-200/20 dark:border-slate-700">
               <tr className="text-left text-slate-600 dark:text-slate-300">
                 <th className="px-4 py-3 font-semibold">Function Name</th>
                 <th className="px-4 py-3 font-semibold">Function Command</th>
@@ -351,7 +351,7 @@ export default function UrlAndApkPage() {
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-start justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 mt-8">
+          <div className="w-full max-w-2xl glass-panel rounded-xl shadow-xl mt-8">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
               <h2 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">Create URL App</h2>
               <button onClick={resetModal} className="text-slate-400 hover:text-slate-600">

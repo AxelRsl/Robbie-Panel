@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect } from "react";
 import {
@@ -165,8 +165,8 @@ export default function HomeSettingsPage() {
     <div className="max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <LayoutDashboard className="text-pink-600 dark:text-pink-400" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">
+          <LayoutDashboard className="text-[#e91e63] dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-heading font-bold text-slate-800 dark:text-slate-100">
             Home Settings
           </h1>
         </div>
@@ -209,7 +209,7 @@ export default function HomeSettingsPage() {
       </div>
 
       {/* Tile Configuration */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+      <div className="glass-panel rounded-xl">
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700">
           <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">
             Tile Configuration
@@ -219,7 +219,7 @@ export default function HomeSettingsPage() {
           </p>
         </div>
 
-        <div className="divide-y divide-slate-100 dark:divide-slate-700">
+        <div className="divide-y divide-pink-200/20 dark:divide-slate-700">
           {tiles.map((tile) => (
             <div
               key={tile.id}

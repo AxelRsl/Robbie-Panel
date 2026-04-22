@@ -169,8 +169,8 @@ export default function PersonaPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <Bot className="text-pink-600 dark:text-pink-400" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Robot Persona</h1>
+          <Bot className="text-[#e91e63] dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-heading font-bold text-slate-800 dark:text-slate-100">Robot Persona</h1>
           <span className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${
             connected ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
           }`}>
@@ -486,12 +486,12 @@ function CollapsibleSection({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 mb-4 overflow-hidden">
+    <div className="glass-panel rounded-xl mb-4 overflow-hidden">
       <button
         onClick={onToggle}
-        className="w-full flex items-center justify-between px-6 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
+        className="w-full flex items-center justify-between px-6 py-4 text-left hover:bg-white/40 dark:hover:bg-slate-700/50 transition-colors"
       >
-        <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">{title}</h2>
+        <h2 className="text-base font-heading font-semibold text-slate-800 dark:text-slate-100">{title}</h2>
         <ChevronDown
           size={18}
           className={`text-slate-400 transition-transform ${expanded ? "rotate-180" : ""}`}

@@ -131,8 +131,8 @@ export default function KnowledgeDatabasePage() {
     <div className="max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <MessageSquareText className="text-pink-600 dark:text-pink-400" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Q&A Database</h1>
+          <MessageSquareText className="text-[#e91e63] dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-heading font-bold text-slate-800 dark:text-slate-100">Q&A Database</h1>
           <span className="text-sm text-slate-500 dark:text-slate-400">{qaList.length} pares</span>
         </div>
         <button
@@ -144,7 +144,7 @@ export default function KnowledgeDatabasePage() {
         </button>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 mb-4">
+      <div className="glass-panel rounded-xl p-4 mb-4">
         <div className="flex items-center gap-4">
           <div className="flex-1 relative">
             <Search
@@ -176,7 +176,7 @@ export default function KnowledgeDatabasePage() {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700">
+      <div className="glass-panel rounded-xl divide-y divide-pink-200/20 dark:divide-slate-700">
         {filtered.map((qa) => (
           <div key={qa.id} className={editing === qa.id ? "bg-pink-50 dark:bg-pink-900/20" : ""}>
             {editing === qa.id && editForm ? (

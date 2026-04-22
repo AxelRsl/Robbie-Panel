@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect } from "react";
 import { Users, Plus, Pencil, Trash2, X, Check, Shield, ShieldCheck, ShieldAlert } from "lucide-react";
@@ -65,8 +65,8 @@ export default function UserManagementPage() {
     <div className="max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <Users className="text-pink-600 dark:text-pink-400" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">User Management</h1>
+          <Users className="text-[#e91e63] dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-heading font-bold text-slate-800 dark:text-slate-100">User Management</h1>
           <span className="text-sm text-slate-500 dark:text-slate-400">{users.length} users</span>
         </div>
         <button onClick={handleAdd} className="flex items-center gap-1.5 px-4 py-2 bg-pink-600 text-white rounded-md text-sm hover:bg-pink-700 transition-colors">
@@ -74,10 +74,10 @@ export default function UserManagementPage() {
         </button>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <div className="glass-panel rounded-xl overflow-hidden">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-700 text-left text-slate-500 font-medium bg-slate-50 dark:bg-slate-700/50">
+            <tr className="border-b border-pink-200/20 dark:border-slate-700 text-left text-slate-500 font-medium bg-white/30 dark:bg-slate-700/30">
               <th className="py-3 px-4">Name</th>
               <th className="py-3 px-4">Email</th>
               <th className="py-3 px-4">Role</th>

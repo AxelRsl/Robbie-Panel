@@ -26,88 +26,105 @@ export default function QualityPage() {
   return (
     <div className="max-w-4xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <ShieldCheck className="text-pink-600 dark:text-pink-400" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Robot Quality Assurance</h1>
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-2xl font-heading font-bold text-slate-900 dark:text-white tracking-tight mb-1">
+            Robot QA Overview
+          </h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm">
+            Monitor status and manage core functionalities.
+          </p>
         </div>
         <button
           onClick={() => checkConnection()}
           disabled={checking}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-slate-700 rounded-lg transition-colors glass-panel"
         >
           {checking ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
           Refresh
         </button>
       </div>
 
-      {/* Connection Status Card */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 mb-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className={`w-14 h-14 rounded-xl flex items-center justify-center ${
-              connected 
-                ? "bg-green-100 dark:bg-green-900/30" 
-                : "bg-red-100 dark:bg-red-900/30"
-            }`}>
-              {connected ? (
-                <Wifi size={28} className="text-green-600 dark:text-green-400" />
-              ) : (
-                <WifiOff size={28} className="text-red-600 dark:text-red-400" />
-              )}
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
-                {connected ? "Robot Conectado" : "Robot Desconectado"}
-              </h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                {robotUrl || "No configurado"}
-              </p>
+      {/* Main Status Banner */}
+      <div className="glass-panel rounded-xl p-8 flex flex-col md:flex-row items-center justify-between gap-6 border-l-4 border-l-[#e91e63] relative overflow-hidden mb-8">
+        {/* Subtle background glow */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[rgba(233,30,99,0.05)] to-transparent pointer-events-none" />
+        
+        <div className="flex items-center gap-6 relative z-10">
+          <div className="w-20 h-20 rounded-full bg-white/80 dark:bg-slate-800/80 border border-pink-200/50 dark:border-slate-600 flex items-center justify-center relative backdrop-blur-sm">
+            <Bot size={36} className="text-slate-600 dark:text-slate-300" />
+            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white dark:bg-slate-800 flex items-center justify-center shadow-sm border border-pink-200/30 dark:border-slate-700">
+              <div className={`w-4 h-4 rounded-full ${connected ? "bg-green-500 animate-pulse" : "bg-red-500 animate-pulse"}`} />
             </div>
           </div>
-          <span className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium ${
-            connected 
-              ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400" 
-              : "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400"
-          }`}>
-            <span className={`w-2 h-2 rounded-full ${connected ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
-            {connected ? "Online" : "Offline"}
-          </span>
+          <div>
+            <h3 className="font-heading text-2xl font-bold text-slate-900 dark:text-white mb-2">
+              R.O.B.B.I.E MODELO I
+            </h3>
+            <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border ${
+              connected
+                ? "bg-green-500/10 border-green-500/20"
+                : "bg-red-500/10 border-red-500/20"
+            }`}>
+              <span className={`w-2 h-2 rounded-full ${connected ? "bg-green-500" : "bg-red-500"}`} />
+              <span className={`font-semibold text-sm ${connected ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
+                {connected ? "Robot Conectado" : "Robot Desconectado"}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative z-10">
+          <button
+            onClick={() => checkConnection()}
+            disabled={checking}
+            className="px-6 py-3 bg-[#e91e63] hover:bg-pink-600 text-white font-semibold rounded-lg shadow-[0_0_15px_rgba(233,30,99,0.2)] transition-all active:scale-95 flex items-center gap-2 disabled:opacity-50"
+          >
+            {checking ? <Loader2 size={18} className="animate-spin" /> : <RefreshCw size={18} />}
+            Intentar Reconexión
+          </button>
         </div>
       </div>
 
-      {/* Quick Actions */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
-        <h3 className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-4">Acciones rápidas</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Link 
-            href="/settings/robot"
-            className="flex items-center gap-4 p-4 bg-pink-50 dark:bg-pink-900/20 hover:bg-pink-100 dark:hover:bg-pink-900/30 rounded-lg transition-colors group"
-          >
-            <div className="w-12 h-12 bg-pink-600 rounded-lg flex items-center justify-center">
-              <Bot size={24} className="text-white" />
-            </div>
-            <div className="flex-1">
-              <p className="font-medium text-slate-800 dark:text-slate-100">Configurar Robot</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Conectar al robot por IP local</p>
-            </div>
-            <ArrowRight size={20} className="text-pink-600 dark:text-pink-400 group-hover:translate-x-1 transition-transform" />
-          </Link>
+      {/* Action Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Action Card 1 */}
+        <Link
+          href="/settings/robot"
+          className="glass-card glow-corner rounded-xl p-8 group cursor-pointer"
+        >
+          <div className="w-14 h-14 rounded-lg bg-white/80 dark:bg-slate-800/80 border border-pink-200/30 dark:border-slate-600 flex items-center justify-center mb-6 group-hover:border-[#e91e63]/50 transition-colors backdrop-blur-sm">
+            <Bot size={28} className="text-slate-400 group-hover:text-[#e91e63] transition-colors" />
+          </div>
+          <h4 className="font-heading text-xl font-bold text-slate-900 dark:text-white mb-3">
+            Configurar Robot
+          </h4>
+          <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed max-w-[80%]">
+            Ajustar parámetros operativos, calibración de sensores y rutinas de inicio.
+          </p>
+          <div className="mt-6 flex items-center text-[#e91e63] dark:text-pink-400 font-semibold text-sm group-hover:translate-x-2 transition-transform">
+            Acceder configuración <ArrowRight size={16} className="ml-1" />
+          </div>
+        </Link>
 
-          <Link 
-            href="/retail"
-            className="flex items-center gap-4 p-4 bg-emerald-50 dark:bg-emerald-900/20 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 rounded-lg transition-colors group"
-          >
-            <div className="w-12 h-12 bg-emerald-600 rounded-lg flex items-center justify-center">
-              <Settings size={24} className="text-white" />
-            </div>
-            <div className="flex-1">
-              <p className="font-medium text-slate-800 dark:text-slate-100">Gestionar Productos</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Editar catálogo del robot</p>
-            </div>
-            <ArrowRight size={20} className="text-emerald-600 dark:text-emerald-400 group-hover:translate-x-1 transition-transform" />
-          </Link>
-        </div>
+        {/* Action Card 2 */}
+        <Link
+          href="/retail"
+          className="glass-card glow-corner rounded-xl p-8 group cursor-pointer"
+        >
+          <div className="w-14 h-14 rounded-lg bg-white/80 dark:bg-slate-800/80 border border-pink-200/30 dark:border-slate-600 flex items-center justify-center mb-6 group-hover:border-blue-400/50 transition-colors backdrop-blur-sm">
+            <Settings size={28} className="text-slate-400 group-hover:text-blue-500 transition-colors" />
+          </div>
+          <h4 className="font-heading text-xl font-bold text-slate-900 dark:text-white mb-3">
+            Gestionar Productos
+          </h4>
+          <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed max-w-[80%]">
+            Administrar inventario asociado, puntos de entrega y rutas de distribución.
+          </p>
+          <div className="mt-6 flex items-center text-blue-500 dark:text-blue-400 font-semibold text-sm group-hover:translate-x-2 transition-transform">
+            Abrir gestor <ArrowRight size={16} className="ml-1" />
+          </div>
+        </Link>
       </div>
     </div>
   );

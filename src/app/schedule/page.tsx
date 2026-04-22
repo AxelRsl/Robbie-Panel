@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect } from "react";
 import {
@@ -89,8 +89,8 @@ export default function SchedulePage() {
     <div className="max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <CalendarClock className="text-pink-600 dark:text-pink-400" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Schedule Management</h1>
+          <CalendarClock className="text-[#e91e63] dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-heading font-bold text-slate-800 dark:text-slate-100">Schedule Management</h1>
           <span className="text-sm text-slate-500 dark:text-slate-400">{tasks.length} tasks</span>
         </div>
         <button onClick={handleAdd} className="flex items-center gap-1.5 px-4 py-2 bg-pink-600 text-white rounded-md text-sm hover:bg-pink-700 transition-colors">
@@ -98,7 +98,7 @@ export default function SchedulePage() {
         </button>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700">
+      <div className="glass-panel rounded-xl divide-y divide-pink-200/20 dark:divide-slate-700">
         {tasks.map((task) => (
           <div key={task.id} className={`${editing === task.id ? "bg-pink-50 dark:bg-pink-900/20" : ""} ${!task.enabled && editing !== task.id ? "opacity-50" : ""}`}>
             {editing === task.id && editForm ? (

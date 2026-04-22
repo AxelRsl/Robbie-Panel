@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import {
@@ -56,8 +56,8 @@ export default function VoiceReportPage() {
     <div className="max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <Mic className="text-pink-600 dark:text-pink-400" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Voice Report</h1>
+          <Mic className="text-[#e91e63] dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-heading font-bold text-slate-800 dark:text-slate-100">Voice Report</h1>
         </div>
         <select value={period} onChange={(e) => setPeriod(e.target.value)} className="input-field w-auto">
           <option value="today">Today</option>
@@ -76,7 +76,7 @@ export default function VoiceReportPage() {
 
       <div className="grid grid-cols-3 gap-4 mb-6">
         {/* Mini bar chart */}
-        <div className="col-span-2 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-5">
+        <div className="col-span-2 glass-panel rounded-xl p-5">
           <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
             <TrendingUp size={16} className="text-pink-600" /> Daily Conversations (Last 14 days)
           </h3>
@@ -95,7 +95,7 @@ export default function VoiceReportPage() {
         </div>
 
         {/* Top Questions */}
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-5">
+        <div className="glass-panel rounded-xl p-5">
           <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">Top Questions</h3>
           <div className="space-y-2">
             {stats.topQuestions.slice(0, 6).map((q, i) => (
@@ -112,7 +112,7 @@ export default function VoiceReportPage() {
       </div>
 
       {/* Conversation Logs */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+      <div className="glass-panel rounded-xl">
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700">
           <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Recent Conversations</h3>
         </div>
@@ -149,7 +149,7 @@ function StatCard({ icon, label, value, color }: { icon: React.ReactNode; label:
     orange: "bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400",
   };
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4">
+    <div className="glass-panel rounded-xl p-4">
       <div className="flex items-center gap-3">
         <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${colors[color]}`}>{icon}</div>
         <div>

@@ -41,8 +41,8 @@ export default function RobotMapsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <Map className="text-blue-600" size={24} />
-          <h1 className="text-xl font-semibold text-gray-800">Robot Maps</h1>
+          <Map className="text-[#e91e63] dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-heading font-bold text-slate-800 dark:text-slate-100">Robot Maps</h1>
           <span className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${
             connected ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
           }`}>
@@ -53,7 +53,7 @@ export default function RobotMapsPage() {
         <button
           onClick={loadMaps}
           disabled={loading}
-          className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition-colors disabled:opacity-50"
+          className="flex items-center gap-1.5 px-4 py-2 bg-[#e91e63] text-white rounded-md text-sm hover:bg-pink-700 transition-colors disabled:opacity-50"
         >
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
           Refresh
@@ -88,7 +88,7 @@ export default function RobotMapsPage() {
       {!loading && !error && (
         <>
           {maps.length === 0 ? (
-            <div className="bg-gray-50 border border-dashed border-gray-300 rounded-lg p-12 text-center">
+            <div className="glass-panel border-dashed rounded-lg p-12 text-center">
               <Map size={48} className="mx-auto text-gray-300 mb-4" />
               <h3 className="text-lg font-medium text-gray-600">No Maps Found</h3>
               <p className="text-sm text-gray-400 mt-2">
@@ -100,7 +100,7 @@ export default function RobotMapsPage() {
               {maps.map((map) => (
                 <div
                   key={map.id}
-                  className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
+                  className="glass-card rounded-lg overflow-hidden"
                 >
                   {/* Map Preview Image */}
                   <div className="h-48 bg-gradient-to-br from-slate-700 to-slate-900 relative">

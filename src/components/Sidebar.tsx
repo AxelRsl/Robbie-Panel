@@ -33,7 +33,7 @@ type MenuItem = {
 
 const menuItems: MenuItem[] = [
   {
-    label: "Robot Quality Assurance",
+    label: "Robot QA",
     href: "/quality",
     icon: <ShieldCheck size={18} />,
   },
@@ -88,12 +88,12 @@ const menuItems: MenuItem[] = [
     icon: <ShoppingCart size={18} />,
   },
   {
-    label: "Exhibits Menu Mode",
+    label: "Exhibits Menu",
     href: "/exhibits",
     icon: <Image size={18} />,
   },
   {
-    label: "Device IoT Center",
+    label: "IoT Center",
     href: "/iot",
     icon: <Wifi size={18} />,
   },
@@ -103,7 +103,7 @@ const menuItems: MenuItem[] = [
     icon: <Mic size={18} />,
   },
   {
-    label: "Agent App Development",
+    label: "Agent App Dev",
     href: "/agent-dev",
     icon: <Code size={18} />,
   },
@@ -136,15 +136,24 @@ export function Sidebar() {
   const isActive = (href?: string) => href && pathname === href;
 
   return (
-    <aside className="w-56 bg-gradient-to-b from-[#FDE7F7] via-[#F9D4F4] to-[#F3BFEF] dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 text-[#4C1F54] dark:text-slate-200 flex flex-col h-screen overflow-hidden border-r border-white/60 dark:border-slate-700 shadow-xl">
-      {/* Logo */}
-      <div className="px-4 py-5 border-b border-white/60 dark:border-slate-700">
-        <h1 className="text-lg font-semibold tracking-wide">Ikal Robotics</h1>
-        <p className="text-xs text-[#5E2751]/70 dark:text-slate-400">Robot Platform</p>
+    <aside className="w-64 glass-panel h-screen overflow-hidden flex flex-col border-r border-white/30 dark:border-slate-700/40 z-50">
+      {/* Logo Header */}
+      <div className="px-6 py-6 border-b border-black/5 dark:border-white/5">
+        <div className="flex items-center gap-3 mb-1">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center shadow-lg shadow-pink-500/20">
+            <Bot size={20} className="text-white" />
+          </div>
+          <h1 className="font-heading font-bold text-slate-900 dark:text-white text-lg tracking-tight">
+            Ikal Robotics
+          </h1>
+        </div>
+        <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 ml-12">
+          Control Center
+        </p>
       </div>
 
-      {/* Menu */}
-      <nav className="flex-1 overflow-y-auto py-2 text-sm">
+      {/* Navigation */}
+      <nav className="flex-1 overflow-y-auto py-3 text-sm">
         {menuItems.map((item) => {
           if (item.children) {
             const isOpen = expanded[item.label];
@@ -153,33 +162,37 @@ export function Sidebar() {
               <div key={item.label}>
                 <button
                   onClick={() => toggleExpand(item.label)}
-                  className={`w-full flex items-center gap-2 px-4 py-2.5 rounded-lg transition-colors ${
+                  className={`w-full flex items-center gap-2.5 px-5 py-2.5 transition-all duration-200 ${
                     childActive
-                      ? "bg-white/80 dark:bg-pink-600/20 text-[#C3197F] dark:text-pink-300 shadow-inner dark:shadow-none"
-                      : "text-[#5E2751]/80 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-white/10"
+                      ? "text-[#e91e63] dark:text-pink-400 font-semibold"
+                      : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-white/40 dark:hover:bg-white/5"
                   }`}
                 >
-                  {item.icon}
-                  <span className="flex-1 text-left">{item.label}</span>
+                  <span className="flex-shrink-0">{item.icon}</span>
+                  <span className="flex-1 text-left font-heading font-semibold text-[13px]">
+                    {item.label}
+                  </span>
                   {isOpen ? (
-                    <ChevronDown size={14} />
+                    <ChevronDown size={14} className="opacity-50" />
                   ) : (
-                    <ChevronRight size={14} />
+                    <ChevronRight size={14} className="opacity-50" />
                   )}
                 </button>
                 {isOpen && (
-                  <div className="ml-6">
+                  <div className="ml-7 border-l border-pink-200/40 dark:border-slate-700">
                     {item.children.map((child) => (
                       <Link
                         key={child.href}
                         href={child.href}
-                        className={`flex items-center gap-2 px-4 py-2 text-xs rounded-lg transition-colors ${
+                        className={`flex items-center gap-2 px-4 py-2 text-xs transition-all duration-200 ${
                           pathname === child.href
-                            ? "bg-white dark:bg-pink-600/20 text-[#C3197F] dark:text-pink-300 font-semibold shadow-inner dark:shadow-none"
-                            : "text-[#5E2751]/70 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-white/10"
+                            ? "text-[#e91e63] dark:text-pink-400 font-semibold bg-pink-50/50 dark:bg-pink-900/20"
+                            : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-white/40 dark:hover:bg-white/5"
                         }`}
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#E11D74] dark:bg-pink-400" />
+                        <span className={`w-1.5 h-1.5 rounded-full ${
+                          pathname === child.href ? "bg-[#e91e63] dark:bg-pink-400" : "bg-slate-300 dark:bg-slate-600"
+                        }`} />
                         {child.label}
                       </Link>
                     ))}
@@ -193,14 +206,14 @@ export function Sidebar() {
             <Link
               key={item.label}
               href={item.href!}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg transition-colors relative ${
+              className={`flex items-center gap-2.5 px-5 py-2.5 transition-all duration-200 relative ${
                 isActive(item.href)
-                  ? "bg-white dark:bg-pink-600/20 text-[#C3197F] dark:text-pink-300 font-semibold shadow-inner dark:shadow-none before:absolute before:left-1 before:top-1 before:bottom-1 before:w-[3px] before:bg-[#E11D74] dark:before:bg-pink-400 before:rounded-full"
-                  : "text-[#5E2751]/80 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-white/10"
+                  ? "text-[#e91e63] dark:text-pink-400 font-semibold bg-pink-50/60 dark:bg-pink-900/20 border-l-[3px] border-l-[#e91e63] dark:border-l-pink-400"
+                  : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-white/40 dark:hover:bg-white/5 border-l-[3px] border-l-transparent"
               }`}
             >
-              {item.icon}
-              <span>{item.label}</span>
+              <span className="flex-shrink-0">{item.icon}</span>
+              <span className="font-heading font-semibold text-[13px]">{item.label}</span>
             </Link>
           );
         })}

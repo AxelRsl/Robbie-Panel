@@ -120,8 +120,8 @@ export default function CustomLexiconPage() {
     <div className="max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <BookText className="text-pink-600 dark:text-pink-400" size={24} />
-          <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Custom Lexicon</h1>
+          <BookText className="text-[#e91e63] dark:text-pink-400" size={24} />
+          <h1 className="text-xl font-heading font-bold text-slate-800 dark:text-slate-100">Custom Lexicon</h1>
           <span className="text-sm text-slate-500 dark:text-slate-400">{items.length} términos</span>
         </div>
         <button
@@ -132,7 +132,7 @@ export default function CustomLexiconPage() {
         </button>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 mb-4">
+      <div className="glass-panel rounded-xl p-4 mb-4">
         <div className="relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -144,8 +144,8 @@ export default function CustomLexiconPage() {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
-        <div className="grid grid-cols-12 gap-3 px-4 py-3 text-xs font-semibold text-slate-500 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/50">
+      <div className="glass-panel rounded-xl overflow-hidden">
+        <div className="grid grid-cols-12 gap-3 px-4 py-3 text-xs font-semibold text-slate-500 border-b border-pink-200/20 dark:border-slate-700 bg-white/30 dark:bg-slate-700/30">
           <span className="col-span-2">Término</span>
           <span className="col-span-2">Pronunciación</span>
           <span className="col-span-4">Significado</span>

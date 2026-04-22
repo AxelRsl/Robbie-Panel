@@ -58,7 +58,7 @@ export default function CorporateInfoPage() {
   return (
     <div className="max-w-6xl mx-auto">
       {/* Company Info */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 mb-6">
+      <div className="glass-panel rounded-xl p-6 mb-6">
         <div className="grid grid-cols-1 gap-3 text-sm">
           <InfoRow label="Company Name" value="LiddAI" />
           <InfoRow label="Address" value="Álvaro Obregón 140, Cuernavaca, Morelos" />
@@ -69,7 +69,7 @@ export default function CorporateInfoPage() {
       </div>
 
       {/* Robots Section */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+      <div className="glass-panel rounded-xl p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">
@@ -89,7 +89,7 @@ export default function CorporateInfoPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-700 text-left text-slate-500 font-medium">
+              <tr className="border-b border-pink-200/20 dark:border-slate-700 text-left text-slate-500 font-medium">
                 <th className="py-3 px-3 w-12">No</th>
                 <th className="py-3 px-3">Type</th>
                 <th className="py-3 px-3">Name</th>

@@ -287,7 +287,7 @@ export default function TourGuidePage() {
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <Route className="text-pink-600" size={24} />
-            <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">AOS Tour Guide</h1>
+            <h1 className="text-xl font-heading font-bold text-slate-800 dark:text-slate-100">AOS Tour Guide</h1>
             <span className="text-sm text-slate-500 dark:text-slate-400">{routes.length} routes</span>
           </div>
           <div className="flex items-center gap-2">
@@ -342,7 +342,7 @@ export default function TourGuidePage() {
             </span>
           </div>
           {publishedRoutes.length === 0 ? (
-            <div className="bg-slate-50 dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-600 rounded-lg p-8 text-center text-slate-500 dark:text-slate-400">
+            <div className="glass-panel border-dashed rounded-lg p-8 text-center text-slate-500 dark:text-slate-400">
               No published routes yet. Create and publish a route to see it here.
             </div>
           ) : (
@@ -374,7 +374,7 @@ export default function TourGuidePage() {
             </span>
           </div>
           {unpublishedRoutes.length === 0 ? (
-            <div className="bg-slate-50 dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-600 rounded-lg p-8 text-center text-slate-500 dark:text-slate-400">
+            <div className="glass-panel border-dashed rounded-lg p-8 text-center text-slate-500 dark:text-slate-400">
               No draft routes. Click &quot;Create Route&quot; to get started.
             </div>
           ) : (
@@ -466,7 +466,7 @@ export default function TourGuidePage() {
       </div>
 
       {/* Wizard Content */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+      <div className="glass-panel rounded-xl p-6">
         {wizardStep === 1 && currentRoute && (
           <Step1RouteIntroduction route={currentRoute} setRoute={setCurrentRoute} />
         )}
@@ -537,7 +537,7 @@ function RouteCard({
   const mapImageUrl = route.mapId ? `${robotApiUrl}/api/robot-maps/${route.mapId}/image` : null;
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden hover:shadow-md transition-shadow">
+    <div className="glass-card rounded-xl overflow-hidden">
       {/* Image / Map preview */}
       <div className="h-32 bg-gradient-to-br from-pink-100 to-pink-200 dark:from-pink-900/30 dark:to-pink-800/30 relative">
         {mapImageUrl ? (
