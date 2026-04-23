@@ -22,6 +22,8 @@ import {
   ChevronDown,
   ChevronRight,
   Layers,
+  Clapperboard,
+  MessageSquare,
 } from "lucide-react";
 
 type MenuItem = {
@@ -41,6 +43,16 @@ const menuItems: MenuItem[] = [
     label: "Robot Persona",
     href: "/persona",
     icon: <Bot size={18} />,
+  },
+  {
+    label: "Saludos",
+    href: "/welcome",
+    icon: <MessageSquare size={18} />,
+  },
+  {
+    label: "Modulos del Robot",
+    href: "/animations",
+    icon: <Clapperboard size={18} />,
   },
   {
     label: "Knowledge Q&A",

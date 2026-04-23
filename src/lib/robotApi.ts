@@ -508,3 +508,121 @@ export async function saveRobotPersona(config: RobotPersonaConfig): Promise<Robo
     body: JSON.stringify(config),
   }, 15000);
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Animations (stored on robot)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type HeadMovementStep = {
+  pan: number;
+  tilt: number;
+  durationMs: number;
+};
+
+export type RobotAnimation = {
+  id: string;
+  name: string;
+  trigger: string; // happy, sad, angry, greeting, farewell, idle, dancing, custom
+  headMovements?: string; // JSON array of HeadMovementStep
+  ledColor?: string;
+  ledMode?: string; // solid, breathing, rainbow, pulse
+  screenExpression?: string;
+  ttsText?: string;
+  description?: string;
+  durationMs: number;
+  enabled: boolean;
+  priority: number;
+  createdAt?: number;
+  updatedAt?: number;
+};
+
+export async function getAnimations(): Promise<RobotAnimation[]> {
+  return apiFetch("/api/animations");
+}
+
+export async function getAnimationById(id: string): Promise<RobotAnimation> {
+  return apiFetch(`/api/animations/${id}`);
+}
+
+export async function getAnimationsByTrigger(trigger: string): Promise<RobotAnimation[]> {
+  return apiFetch(`/api/animations/trigger/${trigger}`);
+}
+
+export async function createAnimation(animation: Partial<RobotAnimation>): Promise<RobotAnimation> {
+  return apiFetch("/api/animations", {
+    method: "POST",
+    body: JSON.stringify(animation),
+  });
+}
+
+export async function updateAnimation(id: string, animation: Partial<RobotAnimation>): Promise<RobotAnimation> {
+  return apiFetch(`/api/animations/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(animation),
+  });
+}
+
+export async function deleteAnimation(id: string): Promise<void> {
+  return apiFetch(`/api/animations/${id}`, { method: "DELETE" });
+}
+
+export async function deleteAllAnimations(): Promise<void> {
+  return apiFetch("/api/animations/all", { method: "DELETE" });
+}
+
+export async function bulkCreateAnimations(animations: Partial<RobotAnimation>[]): Promise<{ message: string; count: number }> {
+  return apiFetch("/api/animations/bulk", {
+    method: "POST",
+    body: JSON.stringify(animations),
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Module Data (read-only from robot's OrionBase moduledata filesystem)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type ModuleInfo = {
+  name: string;
+  configCount: number;
+  configIds: string[];
+};
+
+export type ModuleConfig = {
+  configId: string;
+  fileName: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data: any;
+  parseError?: string;
+};
+
+export type ModuleListResponse = {
+  modules: ModuleInfo[];
+  path: string;
+  count: number;
+};
+
+export type ModuleDetailResponse = {
+  module: string;
+  configs: ModuleConfig[];
+  count: number;
+};
+
+export async function getModuleList(): Promise<ModuleListResponse> {
+  return apiFetch("/api/moduledata");
+}
+
+export async function getModuleConfigs(moduleName: string): Promise<ModuleDetailResponse> {
+  return apiFetch(`/api/moduledata/${moduleName}`);
+}
+
+export async function getModuleConfig(moduleName: string, configId: string): Promise<ModuleConfig> {
+  return apiFetch(`/api/moduledata/${moduleName}/${configId}`);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function updateModuleConfig(moduleName: string, configId: string, data: any): Promise<ModuleConfig> {
+  return apiFetch(`/api/moduledata/${moduleName}/${configId}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  }, 15000);
+}

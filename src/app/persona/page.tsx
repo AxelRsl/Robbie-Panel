@@ -1,154 +1,134 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Bot, Save, RotateCcw, Volume2, Info, ChevronDown, Wifi, WifiOff, AlertCircle } from "lucide-react";
-import { getRobotPersona, saveRobotPersona, RobotPersonaConfig } from "@/lib/robotApi";
+import { Bot, Save, RotateCcw, Info, ChevronDown, Wifi, WifiOff, AlertCircle } from "lucide-react";
+import { getModuleConfigs, updateModuleConfig } from "@/lib/robotApi";
 import { getCached, setCached } from "@/lib/apiCache";
 
-type ConversationStyle = "formal" | "natural" | "concise" | "friendly" | "professional";
-
-type PersonaConfig = {
-  // Basic Information
-  robotName: string;
-  robotIdentity: string;
-  enterpriseIntro: string;
-  additionalInfo: string;
-
-  // Behavior Settings
-  conversationStyles: ConversationStyle[];
-  transitionScriptEnabled: boolean;
-  followUpScriptEnabled: boolean;
-  queryClarificationEnabled: boolean;
-  taskReconfirmationEnabled: boolean;
-
-  // Legacy fields (kept for compatibility)
-  greeting: string;
-  farewell: string;
-  idleMessage: string;
-  personality: string;
-  language: string;
-  voiceId: string;
-  speakSpeed: number;
-  autoChatEnabled: boolean;
-  autoChatInterval: number;
-  promoteModeEnabled: boolean;
+// Matches OrionBase module_robot_character_profile JSON structure
+type CharacterProfile = {
+  nickname: string;
+  role: string;
+  company_profile: string;
+  extra_info: string;
+  language_style: string;
+  transition_script_enabled: number; // 0 or 1
+  followup_enabled: number;
+  agent_mode: string;
+  query_clarification_enabled: number;
+  task_reconfirmation_enabled: number;
 };
 
-const defaultPersona: PersonaConfig = {
-  robotName: "Nova",
-  robotIdentity: "Un asistente de servicio al cliente amigable y conocedor que ayuda a los visitantes con informacion y orientacion.",
-  enterpriseIntro: "Somos una empresa dedicada a brindar la mejor experiencia al cliente. Nuestro equipo esta comprometido con la innovacion y la excelencia en el servicio.",
-  additionalInfo: "",
-  conversationStyles: ["natural", "friendly"],
-  transitionScriptEnabled: true,
-  followUpScriptEnabled: true,
-  queryClarificationEnabled: true,
-  taskReconfirmationEnabled: false,
-  greeting: "Hola! Soy Nova, tu asistente. En que puedo ayudarte hoy?",
-  farewell: "Gracias por visitarnos! Que tengas un excelente dia.",
-  idleMessage: "Necesitas ayuda? Acercate y preguntame lo que quieras.",
-  personality: "friendly",
-  language: "es-MX",
-  voiceId: "es-mx-x-efg-local",
-  speakSpeed: 1.0,
-  autoChatEnabled: true,
-  autoChatInterval: 30,
-  promoteModeEnabled: false,
+const defaultProfile: CharacterProfile = {
+  nickname: "Nova",
+  role: "Un asistente de servicio al cliente amigable.",
+  company_profile: "",
+  extra_info: "",
+  language_style: "natural,friendly",
+  transition_script_enabled: 1,
+  followup_enabled: 1,
+  agent_mode: "turbo",
+  query_clarification_enabled: 1,
+  task_reconfirmation_enabled: 0,
 };
 
-const conversationStyleOptions: { value: ConversationStyle; label: string }[] = [
+const STYLE_OPTIONS = [
   { value: "formal", label: "Formal" },
   { value: "natural", label: "Natural" },
   { value: "concise", label: "Conciso" },
   { value: "friendly", label: "Amigable" },
   { value: "professional", label: "Profesional" },
+  { value: "humorous", label: "Con humor" },
 ];
 
-const languages = [
-  { value: "es-MX", label: "Espanol (Mexico)" },
-  { value: "es-ES", label: "Espanol (Espana)" },
-  { value: "en-US", label: "English (US)" },
-];
-
-const voices = [
-  { value: "es-mx-x-efg-local", label: "Ximena (Latam, Femenina)" },
-  { value: "es-mx-x-efb-local", label: "Tristan (Latam, Masculina)" },
-  { value: "es-es-x-eef-local", label: "Carmen (Espana, Femenina)" },
-  { value: "es-es-x-eeb-local", label: "Pablo (Espana, Masculina)" },
+const AGENT_MODES = [
+  { value: "turbo", label: "Turbo (respuestas rapidas)" },
+  { value: "standard", label: "Estandar" },
 ];
 
 export default function PersonaPage() {
-  const [config, setConfig] = useState<PersonaConfig>(() => getCached<PersonaConfig>("persona_config") || defaultPersona);
+  const [profile, setProfile] = useState<CharacterProfile>(
+    () => getCached<CharacterProfile>("character_profile") || defaultProfile
+  );
+  const [configId, setConfigId] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
-  const hasData = useRef(!!getCached("persona_config"));
+  const hasData = useRef(!!getCached("character_profile"));
   const [loading, setLoading] = useState(!hasData.current);
   const [connected, setConnected] = useState(hasData.current);
   const [error, setError] = useState<string | null>(null);
+  const [source, setSource] = useState<string>("");
   const [expandedSections, setExpandedSections] = useState({
     basic: true,
     behavior: true,
-    messages: false,
-    voice: false,
   });
 
-  // Load persona from robot
+  // Load from module_robot_character_profile
   useEffect(() => {
-    const loadPersona = async () => {
+    const load = async () => {
       if (!hasData.current) setLoading(true);
       setError(null);
       try {
-        const robotPersona = await getRobotPersona();
+        const res = await getModuleConfigs("module_robot_character_profile");
         setConnected(true);
-        const merged = { 
-          ...config, 
-          ...robotPersona,
-          conversationStyles: (robotPersona.conversationStyles || []) as ConversationStyle[]
-        };
-        setConfig(merged);
-        setCached("persona_config", merged);
-        hasData.current = true;
+        if (res.configs && res.configs.length > 0) {
+          const cfg = res.configs[0];
+          setConfigId(cfg.configId);
+          const data = cfg.data as CharacterProfile;
+          setProfile(data);
+          setCached("character_profile", data);
+          setSource("moduledata/" + cfg.configId);
+          hasData.current = true;
+        }
       } catch (err) {
-        // Only show error if we have no data at all
         if (!hasData.current) {
           setConnected(false);
-          setError(err instanceof Error ? err.message : "Error connecting to robot");
+          setError(err instanceof Error ? err.message : "Error al conectar con el robot");
         }
       } finally {
         setLoading(false);
       }
     };
-    loadPersona();
+    load();
   }, []);
 
   const handleSave = async () => {
+    if (!configId) {
+      setError("No se encontro el configId del perfil");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
-      await saveRobotPersona(config as any);
+      await updateModuleConfig("module_robot_character_profile", configId, profile);
+      setCached("character_profile", profile);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save");
-      console.error("Failed to save persona:", err);
+      setError(err instanceof Error ? err.message : "Error al guardar");
     } finally {
       setSaving(false);
     }
   };
 
-  const handleReset = () => setConfig(defaultPersona);
+  const handleReset = () => setProfile(defaultProfile);
 
-  const update = <K extends keyof PersonaConfig>(key: K, value: PersonaConfig[K]) => {
-    setConfig((prev) => ({ ...prev, [key]: value }));
+  const update = <K extends keyof CharacterProfile>(key: K, value: CharacterProfile[K]) => {
+    setProfile((prev) => ({ ...prev, [key]: value }));
     setSaved(false);
   };
 
-  const toggleStyle = (style: ConversationStyle) => {
-    const current = config.conversationStyles || [];
+  const getStyles = (): string[] => {
+    if (!profile.language_style) return [];
+    return profile.language_style.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  };
+
+  const toggleStyle = (style: string) => {
+    const current = getStyles();
     const newStyles = current.includes(style)
       ? current.filter((s) => s !== style)
       : [...current, style];
-    update("conversationStyles", newStyles);
+    update("language_style", newStyles.join(","));
   };
 
   const toggleSection = (section: keyof typeof expandedSections) => {
@@ -159,7 +139,7 @@ export default function PersonaPage() {
     return (
       <div className="max-w-4xl mx-auto text-center py-12">
         <Bot size={48} className="mx-auto text-blue-600 animate-pulse mb-4" />
-        <p className="text-gray-500">Loading persona from robot...</p>
+        <p className="text-gray-500">Cargando personalidad del robot...</p>
       </div>
     );
   }
@@ -175,8 +155,11 @@ export default function PersonaPage() {
             connected ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
           }`}>
             {connected ? <Wifi size={12} /> : <WifiOff size={12} />}
-            {connected ? "Connected" : "Disconnected"}
+            {connected ? "Conectado" : "Desconectado"}
           </span>
+          {source && (
+            <span className="text-xs text-slate-400 font-mono">{source}</span>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -187,134 +170,126 @@ export default function PersonaPage() {
           </button>
           <button
             onClick={handleSave}
-            disabled={saving || !connected}
+            disabled={saving || !connected || !configId}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-sm transition-colors ${
               saved
                 ? "bg-green-600 text-white"
                 : "bg-pink-600 text-white hover:bg-pink-700"
             } disabled:opacity-50`}
           >
-            <Save size={14} /> {saving ? "Saving..." : saved ? "Saved!" : "Save to Robot"}
+            <Save size={14} /> {saving ? "Guardando..." : saved ? "Guardado!" : "Guardar en Robot"}
           </button>
         </div>
       </div>
 
-      {/* Error Message */}
+      {/* Error */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6">
           <div className="flex items-start gap-3">
             <AlertCircle className="text-red-600 mt-0.5" size={20} />
-            <div>
-              <h3 className="text-sm font-medium text-red-800">Error</h3>
-              <p className="text-xs text-red-600 mt-1">{error}</p>
-            </div>
+            <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
           </div>
         </div>
       )}
 
-      {/* Basic Information Section */}
+      {/* Basic Information */}
       <CollapsibleSection
-        title="Basic Information"
+        title="Informacion Basica"
         expanded={expandedSections.basic}
         onToggle={() => toggleSection("basic")}
       >
-        {/* Robot Name */}
         <Field
-          label="Robot Name"
-          hint="This is the robot's public display name, recommended to be concise and memorable."
-          charCount={config.robotName.length}
+          label="Nombre del Robot (nickname)"
+          hint="Nombre publico del robot, recomendado corto y memorable."
+          charCount={profile.nickname?.length || 0}
           maxChars={30}
         >
           <input
             className="input-field"
-            value={config.robotName}
-            onChange={(e) => update("robotName", e.target.value.slice(0, 30))}
-            placeholder="Enter robot name"
+            value={profile.nickname || ""}
+            onChange={(e) => update("nickname", e.target.value.slice(0, 30))}
+            placeholder="Ej: ROBBIE, Nova, Luna..."
           />
         </Field>
 
-        {/* Robot Identity */}
         <Field
-          label="Robot Identity"
-          hint="A one-sentence description of what the robot does and what role it plays."
-          charCount={config.robotIdentity?.length || 0}
+          label="Identidad / Rol (role)"
+          hint="Descripcion de lo que hace el robot y que rol cumple. Se envia al agente como parte de la persona."
+          charCount={profile.role?.length || 0}
           maxChars={2000}
         >
           <textarea
             className="input-field"
             rows={3}
-            value={config.robotIdentity || ""}
-            onChange={(e) => update("robotIdentity", e.target.value.slice(0, 2000))}
-            placeholder="Describe the robot's role and purpose..."
+            value={profile.role || ""}
+            onChange={(e) => update("role", e.target.value.slice(0, 2000))}
+            placeholder="Describe el rol y proposito del robot..."
           />
         </Field>
 
-        {/* Enterprise Introduction */}
         <Field
-          label="Service Enterprise Introduction"
-          hint="Objectively introduce information about the venue/enterprise that the robot serves. Used to answer 'Who are you / Tell me about yourselves'."
-          charCount={config.enterpriseIntro?.length || 0}
+          label="Perfil de Empresa (company_profile)"
+          hint="Informacion sobre la empresa o lugar donde opera el robot. Se usa para responder 'quienes son' o 'cuentame de ustedes'."
+          charCount={profile.company_profile?.length || 0}
           maxChars={900}
         >
           <textarea
             className="input-field"
             rows={4}
-            value={config.enterpriseIntro || ""}
-            onChange={(e) => update("enterpriseIntro", e.target.value.slice(0, 900))}
-            placeholder="Describe the company or venue the robot serves..."
+            value={profile.company_profile || ""}
+            onChange={(e) => update("company_profile", e.target.value.slice(0, 900))}
+            placeholder="Describe la empresa o venue que el robot representa..."
           />
         </Field>
 
-        {/* Additional Information */}
         <Field
-          label="Additional Information (Optional)"
-          hint="Important knowledge-based supplementary information that helps the robot provide better responses."
-          charCount={config.additionalInfo?.length || 0}
+          label="Informacion Adicional (extra_info)"
+          hint="Conocimiento complementario importante para dar mejores respuestas (horarios, ubicaciones, reglas, etc)."
+          charCount={profile.extra_info?.length || 0}
           maxChars={8000}
         >
           <textarea
             className="input-field"
             rows={4}
-            value={config.additionalInfo || ""}
-            onChange={(e) => update("additionalInfo", e.target.value.slice(0, 8000))}
-            placeholder="Add any additional context or knowledge..."
+            value={profile.extra_info || ""}
+            onChange={(e) => update("extra_info", e.target.value.slice(0, 8000))}
+            placeholder="Informacion extra relevante..."
           />
         </Field>
 
-        {/* Language */}
-        <Field label="Language">
+        <Field
+          label="Modo del Agente (agent_mode)"
+          hint="Turbo = respuestas mas rapidas, Estandar = respuestas mas detalladas."
+        >
           <select
             className="input-field"
-            value={config.language}
-            onChange={(e) => update("language", e.target.value)}
+            value={profile.agent_mode || "turbo"}
+            onChange={(e) => update("agent_mode", e.target.value)}
           >
-            {languages.map((l) => (
-              <option key={l.value} value={l.value}>
-                {l.label}
-              </option>
+            {AGENT_MODES.map((m) => (
+              <option key={m.value} value={m.value}>{m.label}</option>
             ))}
           </select>
         </Field>
       </CollapsibleSection>
 
-      {/* Behavior Settings Section */}
+      {/* Behavior Settings */}
       <CollapsibleSection
-        title="Behavior Settings"
+        title="Comportamiento"
         expanded={expandedSections.behavior}
         onToggle={() => toggleSection("behavior")}
       >
-        {/* Conversation Style */}
         <Field
-          label="Conversation Style"
-          hint="Select one or more styles that define how the robot communicates."
+          label="Estilo de Conversacion (language_style)"
+          hint="Selecciona uno o mas estilos que definen como se comunica el robot."
         >
           <div className="flex flex-wrap gap-2">
-            {conversationStyleOptions.map((style) => (
+            {STYLE_OPTIONS.map((style) => (
               <button
                 key={style.value}
                 onClick={() => toggleStyle(style.value)}
                 className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                  config.conversationStyles?.includes(style.value)
+                  getStyles().includes(style.value)
                     ? "bg-pink-600 text-white"
                     : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
                 }`}
@@ -323,150 +298,40 @@ export default function PersonaPage() {
               </button>
             ))}
           </div>
+          <p className="text-xs text-slate-400 mt-2 font-mono">
+            {profile.language_style || "(sin estilos)"}
+          </p>
         </Field>
 
-        {/* Toggles */}
         <div className="space-y-1 mt-4">
           <ToggleField
             label="Transition Script"
-            description="Transition scripts will be played before executing certain skills to make communication more natural and smooth."
-            checked={config.transitionScriptEnabled ?? true}
-            onChange={(v) => update("transitionScriptEnabled", v)}
+            description="Se reproducen scripts de transicion antes de ejecutar ciertas habilidades para que la comunicacion sea mas natural."
+            checked={profile.transition_script_enabled === 1}
+            onChange={(v) => update("transition_script_enabled", v ? 1 : 0)}
           />
 
           <ToggleField
             label="Follow-up Script"
-            description="The robot can automatically add contextual recommendations to guide users to continue conversations."
-            checked={config.followUpScriptEnabled ?? true}
-            onChange={(v) => update("followUpScriptEnabled", v)}
+            description="El robot puede agregar automaticamente recomendaciones contextuales para guiar la conversacion."
+            checked={profile.followup_enabled === 1}
+            onChange={(v) => update("followup_enabled", v ? 1 : 0)}
           />
 
           <ToggleField
-            label="Query Clarification"
-            description="When user expressions are unclear or insufficient, the robot will ask appropriate questions to clarify."
-            checked={config.queryClarificationEnabled ?? true}
-            onChange={(v) => update("queryClarificationEnabled", v)}
+            label="Clarificacion de Consultas"
+            description="Cuando las expresiones del usuario son poco claras, el robot preguntara para clarificar."
+            checked={profile.query_clarification_enabled === 1}
+            onChange={(v) => update("query_clarification_enabled", v ? 1 : 0)}
           />
 
           <ToggleField
-            label="Task Reconfirmation for Interactive Tasks"
-            description="For tasks like dancing and tour guide, secondary confirmation will be required before execution."
-            checked={config.taskReconfirmationEnabled ?? false}
-            onChange={(v) => update("taskReconfirmationEnabled", v)}
-          />
-
-          <ToggleField
-            label="Auto Chat"
-            description="Robot speaks idle messages automatically to attract attention."
-            checked={config.autoChatEnabled}
-            onChange={(v) => update("autoChatEnabled", v)}
-          />
-
-          {config.autoChatEnabled && (
-            <div className="ml-6 mt-2">
-              <Field label={`Auto Chat Interval: ${config.autoChatInterval}s`}>
-                <input
-                  type="range"
-                  min="10"
-                  max="120"
-                  step="5"
-                  value={config.autoChatInterval}
-                  onChange={(e) => update("autoChatInterval", parseInt(e.target.value))}
-                  className="w-full accent-pink-600"
-                />
-                <div className="flex justify-between text-xs text-slate-400 mt-1">
-                  <span>10s</span>
-                  <span>60s</span>
-                  <span>120s</span>
-                </div>
-              </Field>
-            </div>
-          )}
-
-          <ToggleField
-            label="Promote Mode"
-            description="Actively approach and engage nearby people."
-            checked={config.promoteModeEnabled}
-            onChange={(v) => update("promoteModeEnabled", v)}
+            label="Reconfirmacion de Tareas"
+            description="Para tareas como bailar o tour, se pedira confirmacion secundaria antes de ejecutar."
+            checked={profile.task_reconfirmation_enabled === 1}
+            onChange={(v) => update("task_reconfirmation_enabled", v ? 1 : 0)}
           />
         </div>
-      </CollapsibleSection>
-
-      {/* Messages Section (Collapsible) */}
-      <CollapsibleSection
-        title="Messages"
-        expanded={expandedSections.messages}
-        onToggle={() => toggleSection("messages")}
-      >
-        <Field label="Greeting (when person approaches)">
-          <textarea
-            className="input-field"
-            rows={2}
-            value={config.greeting}
-            onChange={(e) => update("greeting", e.target.value)}
-            placeholder="Hello! How can I help you today?"
-          />
-        </Field>
-        <Field label="Farewell (when person leaves)">
-          <textarea
-            className="input-field"
-            rows={2}
-            value={config.farewell}
-            onChange={(e) => update("farewell", e.target.value)}
-            placeholder="Thank you for visiting! Have a great day."
-          />
-        </Field>
-        <Field label="Idle Message (attract attention)">
-          <textarea
-            className="input-field"
-            rows={2}
-            value={config.idleMessage}
-            onChange={(e) => update("idleMessage", e.target.value)}
-            placeholder="Need help? Come closer and ask me anything."
-          />
-        </Field>
-      </CollapsibleSection>
-
-      {/* Voice Settings Section (Collapsible) */}
-      <CollapsibleSection
-        title="Voice Settings"
-        expanded={expandedSections.voice}
-        onToggle={() => toggleSection("voice")}
-      >
-        <Field label="Voice">
-          <div className="flex items-center gap-2">
-            <select
-              className="input-field flex-1"
-              value={config.voiceId}
-              onChange={(e) => update("voiceId", e.target.value)}
-            >
-              {voices.map((v) => (
-                <option key={v.value} value={v.value}>
-                  {v.label}
-                </option>
-              ))}
-            </select>
-            <button className="p-2 text-pink-600 dark:text-pink-400 hover:bg-pink-50 dark:hover:bg-pink-900/30 rounded transition-colors">
-              <Volume2 size={18} />
-            </button>
-          </div>
-        </Field>
-        <Field label={`Speed: ${config.speakSpeed.toFixed(1)}x`}>
-          <input
-            type="range"
-            min="0.5"
-            max="2.0"
-            step="0.1"
-            value={config.speakSpeed}
-            onChange={(e) => update("speakSpeed", parseFloat(e.target.value))}
-            className="w-full accent-pink-600"
-          />
-          <div className="flex justify-between text-xs text-slate-400 mt-1">
-            <span>0.5x</span>
-            <span>1.0x</span>
-            <span>2.0x</span>
-          </div>
-        </Field>
       </CollapsibleSection>
     </div>
   );

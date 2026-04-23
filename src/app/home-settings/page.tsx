@@ -145,7 +145,7 @@ export default function HomeSettingsPage() {
   const toggleEnabled = async (id: string) => {
     const tile = tiles.find((t) => t.id === id);
     if (tile) {
-      try { await fsUpdate(id, { enabled: !tile.enabled }); } catch (e) { /* local fallback */ }
+      // TODO: persist toggle via API when endpoint is available
     }
     setTiles((prev) =>
       prev.map((t) => (t.id === id ? { ...t, enabled: !t.enabled } : t))
