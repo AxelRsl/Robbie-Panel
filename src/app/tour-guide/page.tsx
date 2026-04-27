@@ -34,6 +34,9 @@ import {
   Loader2,
   AlertCircle,
   RefreshCw,
+  Film,
+  Music,
+  Images,
 } from "lucide-react";
 import {
   getRobotSystemMaps,
@@ -46,8 +49,11 @@ import {
   startTourRoute,
   stopTourRoute,
   getTourStatus,
+  createGuideRoute,
+  updateGuideRoute,
+  uploadGuideRouteMedia,
 } from "@/lib/robotApi";
-import type { RobotSystemMap, MapPlace, TourRouteData } from "@/lib/robotApi";
+import type { RobotSystemMap, MapPlace, TourRouteData, GuideRouteConfig } from "@/lib/robotApi";
 import { getCached, setCached, isFresh } from "@/lib/apiCache";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -63,6 +69,11 @@ type RouteStop = {
   broadcastContent: string;
   dwellTime: number;
   order: number;
+  // Multimedia fields for native module_guide sync
+  mediaType: "tts" | "video" | "image";
+  videoUrl: string;
+  musicTrack: string;
+  imageList: string[];
 };
 
 type TourRoute = TourRouteData;
@@ -235,17 +246,122 @@ export default function TourGuidePage() {
   const handleSaveRoute = async () => {
     if (!currentRoute) return;
     try {
+      // 1. Save to our custom tour-routes system
       if (view === "edit") {
         await updateTourRouteApi(currentRoute.id, currentRoute);
       } else {
         await createTourRoute(currentRoute);
       }
+
+      // 2. Also sync to native module_guide (OrionBase) for XiaoBao compatibility
+      try {
+        await syncToNativeGuide(currentRoute);
+      } catch (guideErr) {
+        console.warn("Could not sync to native guide (non-fatal):", guideErr);
+      }
+
       setView("list");
       setCurrentRoute(null);
       loadData();
     } catch (e: any) {
       alert("Error saving route: " + (e.message || "Unknown error"));
     }
+  };
+
+  /** Converts our TourRoute format to native module_guide JSON and writes it to the robot */
+  const syncToNativeGuide = async (route: TourRoute) => {
+    const tourId = route.id.replace(/\D/g, "") || String(Date.now());
+    const selectedMap = maps.find((m) => m.id === route.mapId);
+
+    const guideConfig: GuideRouteConfig = {
+      tour_id: tourId,
+      duration: route.estimatedTime || 5,
+      timestamp: new Date().toISOString().replace("T", " ").substring(0, 19),
+      version: "1.0",
+      tour_config: {
+        start_point: {
+          line_intro: {
+            name: route.name,
+            similar_name: route.alias ? [route.alias] : [],
+            is_hot: false,
+            content: route.description || route.name,
+            cover: "",
+            lang: "es_MX",
+          },
+          prologue: [{ enabled: false }],
+          route_config: {
+            start_expostor_point: "first",
+            lead_tips_enabled: true,
+            give_way_prompt: "Con permiso, nos dirigimos a la siguiente ubicación.",
+          },
+          map_explanation: {
+            map_id: route.mapId || "",
+            map_name: route.mapName || "",
+            point_list: route.stops.map((s) => s.mapPosition),
+          },
+        },
+        points: route.stops.map((stop) => {
+          const imgs = stop.imageList || [];
+          return {
+            point_name: stop.mapPosition,
+            mapName: route.mapName || "",
+            cross_talk: { enabled: stop.crossTalkEnabled, broadcast: [] as unknown[] },
+            broadcast: [
+              {
+                sn: 1,
+                type: (stop.mediaType || "tts") === "video" ? "video" : (stop.mediaType || "tts") === "image" ? "pic" : "letter",
+                title: stop.name,
+                text: [
+                  {
+                    tts_text: stop.broadcastContent || "",
+                    tts_url: "",
+                    tts_track: stop.musicTrack || "",
+                    action: (stop.mediaType || "tts") === "video" ? "play_video" : (stop.mediaType || "tts") === "image" ? "play_pic" : "play_tts",
+                  },
+                ],
+                action: stop.videoUrl || "",
+                standby: "",
+                autoplay: true,
+                finish: true,
+                isFinish: false,
+                need_question: false,
+                question: [] as unknown[],
+                pic: {
+                  need_loop: true,
+                  cover: imgs.length > 0 ? imgs[0] : "module_public/module_guide/mini_tob_bg_smile.png",
+                  pic_list: imgs.length > 0 ? imgs : ["module_public/module_guide/mini_tob_bg_smile.png"],
+                },
+              },
+            ],
+            free_ask: { enabled: false, question: [] as unknown[], finish: "new_add" },
+            transition_word: { enabled: !!stop.prologueText, wait_time: 0, content: stop.prologueText ? [{ text: stop.prologueText }] as unknown[] : [] as unknown[], finish: false },
+            wait_in_place: { wait_time: stop.dwellTime, wait_time_m: Math.floor(stop.dwellTime / 60), wait_time_s: stop.dwellTime % 60, enabled: stop.dwellTime > 0, content: [] as unknown[] },
+          };
+        }),
+        end_point: {
+          thanks_word: [],
+          return_point: {
+            point_name: selectedMap?.places?.[0]?.name || route.stops[0]?.mapPosition || "",
+            tts_text: "",
+            tts_url: "",
+            tts_track: "",
+          },
+        },
+      },
+      sound: {
+        speed: 6,
+        soundType: "es-mx-wavenet-a",
+        soundVal: "MX-Female",
+        tutorialsVolume: Math.round((route.soundSettings.voiceVolume / 100) * 10),
+      },
+    };
+
+    try {
+      await updateGuideRoute(tourId, guideConfig);
+    } catch {
+      await createGuideRoute(guideConfig);
+    }
+    console.log("Synced to native module_guide:", tourId);
   };
 
   // ─── Loading / Error ────────────────────────────────────────────────────────
@@ -478,7 +594,7 @@ export default function TourGuidePage() {
           />
         )}
         {wizardStep === 3 && currentRoute && (
-          <Step3EditRouteContent route={currentRoute} setRoute={setCurrentRoute} />
+          <Step3EditRouteContent route={currentRoute} setRoute={setCurrentRoute} routeId={currentRoute.id} />
         )}
       </div>
 
@@ -810,6 +926,10 @@ function Step2MapExplanationPoints({
       broadcastContent: `Bienvenido a ${place.name}`,
       dwellTime: 10,
       order: route.stops.length,
+      mediaType: "tts",
+      videoUrl: "",
+      musicTrack: "",
+      imageList: [],
     };
     setRoute({ ...route, stops: [...route.stops, newStop] });
   };
@@ -834,6 +954,10 @@ function Step2MapExplanationPoints({
       broadcastContent: `Bienvenido a ${place.name}`,
       dwellTime: 10,
       order: idx,
+      mediaType: "tts" as const,
+      videoUrl: "",
+      musicTrack: "",
+      imageList: [],
     }));
     setRoute({ ...route, stops: newStops });
   };
@@ -1016,13 +1140,19 @@ function Step2MapExplanationPoints({
 function Step3EditRouteContent({
   route,
   setRoute,
+  routeId,
 }: {
   route: TourRoute;
   setRoute: (r: TourRoute) => void;
+  routeId: string;
 }) {
   const [selectedStop, setSelectedStop] = useState<string | null>(
     route.stops.length > 0 ? route.stops[0].id : null
   );
+  const [uploading, setUploading] = useState<string | null>(null); // "video" | "image" | "music" | null
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const musicInputRef = useRef<HTMLInputElement>(null);
 
   const currentStop = route.stops.find((s) => s.id === selectedStop);
 
@@ -1034,6 +1164,28 @@ function Step3EditRouteContent({
         s.id === selectedStop ? { ...s, ...updates } : s
       ),
     });
+  };
+
+  const tourIdNumeric = routeId.replace(/\D/g, "") || String(Date.now());
+
+  const handleFileUpload = async (file: File, type: "video" | "image" | "music") => {
+    setUploading(type);
+    try {
+      const result = await uploadGuideRouteMedia(tourIdNumeric, file);
+      const filePath = result.filename;
+      if (type === "video") {
+        handleUpdateStop({ videoUrl: filePath });
+      } else if (type === "music") {
+        handleUpdateStop({ musicTrack: filePath });
+      } else if (type === "image") {
+        const currentImages = route.stops.find((s) => s.id === selectedStop)?.imageList || [];
+        handleUpdateStop({ imageList: [...currentImages, filePath] });
+      }
+    } catch (e: any) {
+      alert(`Error uploading ${type}: ${e.message || "Unknown error"}`);
+    } finally {
+      setUploading(null);
+    }
   };
 
   if (route.stops.length === 0) {
@@ -1130,6 +1282,170 @@ function Step3EditRouteContent({
                   placeholder="e.g. Welcome to our protein section. Here you'll find..."
                   className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
                 />
+              </div>
+
+              {/* ★ Media Type Selector */}
+              <div className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-lg p-4 border border-purple-200 dark:border-purple-800">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-3 flex items-center gap-2">
+                  <Film size={16} className="text-purple-600" /> Media Type
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { value: "tts" as const, label: "TTS Only", icon: Volume2, desc: "Robot speaks text" },
+                    { value: "video" as const, label: "Video", icon: Film, desc: "Play video on screen" },
+                    { value: "image" as const, label: "Images", icon: Images, desc: "Slideshow on screen" },
+                  ].map(({ value, label, icon: Icon, desc }) => (
+                    <div
+                      key={value}
+                      onClick={() => handleUpdateStop({ mediaType: value })}
+                      className={`p-3 border rounded-lg cursor-pointer text-center transition-all ${
+                        (currentStop.mediaType || "tts") === value
+                          ? "border-purple-500 bg-purple-50 dark:bg-purple-900/30 ring-2 ring-purple-300"
+                          : "border-slate-200 dark:border-slate-600 hover:border-purple-300 bg-white dark:bg-slate-800"
+                      }`}
+                    >
+                      <Icon size={20} className="mx-auto mb-1 text-purple-600" />
+                      <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{label}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{desc}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Video — only show when media type is video */}
+                {(currentStop.mediaType || "tts") === "video" && (
+                  <div className="mt-3 space-y-2">
+                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                      <Film size={12} /> Video
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={currentStop.videoUrl || ""}
+                        onChange={(e) => handleUpdateStop({ videoUrl: e.target.value })}
+                        placeholder="Video filename or path"
+                        className="flex-1 px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
+                      />
+                      <button
+                        onClick={() => videoInputRef.current?.click()}
+                        disabled={uploading === "video"}
+                        className="flex items-center gap-1.5 px-3 py-2 bg-purple-600 text-white rounded-md text-sm hover:bg-purple-700 disabled:opacity-50 whitespace-nowrap"
+                      >
+                        {uploading === "video" ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                        {uploading === "video" ? "Uploading..." : "Upload Video"}
+                      </button>
+                    </div>
+                    <input
+                      ref={videoInputRef}
+                      type="file"
+                      accept="video/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleFileUpload(f, "video");
+                        e.target.value = "";
+                      }}
+                    />
+                    {currentStop.videoUrl && (
+                      <p className="text-xs text-green-600 flex items-center gap-1"><Check size={12} /> {currentStop.videoUrl}</p>
+                    )}
+                  </div>
+                )}
+
+                {/* Image List — only show when media type is image */}
+                {(currentStop.mediaType || "tts") === "image" && (
+                  <div className="mt-3 space-y-2">
+                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                      <Images size={12} /> Images
+                    </label>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => imageInputRef.current?.click()}
+                        disabled={uploading === "image"}
+                        className="flex items-center gap-1.5 px-3 py-2 bg-purple-600 text-white rounded-md text-sm hover:bg-purple-700 disabled:opacity-50"
+                      >
+                        {uploading === "image" ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                        {uploading === "image" ? "Uploading..." : "Upload Image"}
+                      </button>
+                      <input
+                        ref={imageInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleFileUpload(f, "image");
+                          e.target.value = "";
+                        }}
+                      />
+                    </div>
+                    {(currentStop.imageList || []).length > 0 && (
+                      <div className="space-y-1">
+                        {(currentStop.imageList || []).map((img, idx) => (
+                          <div key={idx} className="flex items-center gap-2 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-2">
+                            <Images size={12} className="text-purple-500 shrink-0" />
+                            <span className="flex-1 truncate text-slate-600 dark:text-slate-300 font-mono">{img}</span>
+                            <button
+                              onClick={() => handleUpdateStop({ imageList: (currentStop.imageList || []).filter((_, i) => i !== idx) })}
+                              className="text-red-400 hover:text-red-600 shrink-0"
+                            >
+                              <X size={14} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <textarea
+                      value={(currentStop.imageList || []).join("\n")}
+                      onChange={(e) =>
+                        handleUpdateStop({
+                          imageList: e.target.value.split("\n").filter((url) => url.trim()),
+                        })
+                      }
+                      rows={2}
+                      placeholder="Or paste image paths manually (one per line)"
+                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-xs bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-mono"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* ★ Background Music */}
+              <div className="bg-slate-50 dark:bg-slate-700/50 rounded-lg p-4">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2 flex items-center gap-2">
+                  <Music size={16} className="text-pink-600" /> Background Music Track
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={currentStop.musicTrack || ""}
+                    onChange={(e) => handleUpdateStop({ musicTrack: e.target.value })}
+                    placeholder="Music filename or path"
+                    className="flex-1 px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
+                  />
+                  <button
+                    onClick={() => musicInputRef.current?.click()}
+                    disabled={uploading === "music"}
+                    className="flex items-center gap-1.5 px-3 py-2 bg-pink-600 text-white rounded-md text-sm hover:bg-pink-700 disabled:opacity-50 whitespace-nowrap"
+                  >
+                    {uploading === "music" ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                    {uploading === "music" ? "Uploading..." : "Upload Music"}
+                  </button>
+                </div>
+                <input
+                  ref={musicInputRef}
+                  type="file"
+                  accept="audio/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleFileUpload(f, "music");
+                    e.target.value = "";
+                  }}
+                />
+                {currentStop.musicTrack && (
+                  <p className="text-xs text-green-600 mt-1 flex items-center gap-1"><Check size={12} /> {currentStop.musicTrack}</p>
+                )}
+                <p className="text-xs text-slate-400 mt-1">Music plays behind the TTS narration at this stop</p>
               </div>
 
               {/* Cross Talk */}

@@ -419,6 +419,10 @@ export type TourRouteData = {
     broadcastContent: string;
     dwellTime: number;
     order: number;
+    mediaType?: "tts" | "video" | "image";
+    videoUrl?: string;
+    musicTrack?: string;
+    imageList?: string[];
   }[];
   soundSettings: {
     backgroundMusic: boolean;
@@ -626,3 +630,177 @@ export async function updateModuleConfig(moduleName: string, configId: string, d
     body: JSON.stringify(data),
   }, 15000);
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Guide Routes (native OrionBase module_guide)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type GuideRouteBroadcastText = {
+  tts_text: string;
+  tts_url: string;
+  tts_track: string;
+  action: string; // "play_tts" | "play_video" | "play_pic"
+};
+
+export type GuideRouteBroadcast = {
+  sn: number;
+  type: string; // "letter" | "video" | "pic"
+  title: string;
+  text: GuideRouteBroadcastText[];
+  action: string;
+  standby: string;
+  autoplay: boolean;
+  finish: boolean;
+  isFinish: boolean;
+  need_question: boolean;
+  question: unknown[];
+  pic: {
+    need_loop: boolean;
+    cover: string;
+    pic_list: string[];
+  };
+};
+
+export type GuideRoutePoint = {
+  point_name: string;
+  mapName: string;
+  cross_talk: { enabled: boolean; broadcast: unknown[] };
+  broadcast: GuideRouteBroadcast[];
+  free_ask: { enabled: boolean; question: unknown[]; finish: string };
+  transition_word: { enabled: boolean; wait_time: number; content: unknown[]; finish: boolean };
+  wait_in_place: { wait_time: number; wait_time_m: number; wait_time_s: number; enabled: boolean; content: unknown[] };
+};
+
+export type GuideRouteConfig = {
+  tour_id: string;
+  duration: number;
+  timestamp: string | number;
+  version: string;
+  tour_config: {
+    start_point: {
+      line_intro: {
+        name: string;
+        similar_name: string[];
+        is_hot: boolean;
+        content: string;
+        cover: string;
+        lang: string;
+      };
+      prologue: { enabled: boolean }[];
+      route_config: {
+        start_expostor_point: string;
+        lead_tips_enabled: boolean;
+        give_way_prompt: string;
+      };
+      map_explanation: {
+        map_id: string;
+        map_name: string;
+        point_list: string[];
+      };
+    };
+    points: GuideRoutePoint[];
+    end_point: {
+      thanks_word: unknown[];
+      return_point: {
+        point_name: string;
+        tts_text: string;
+        tts_url: string;
+        tts_track: string;
+      };
+    };
+  };
+  sound: {
+    speed: number;
+    soundType: string;
+    soundVal: string;
+    tutorialsVolume: number;
+  };
+};
+
+export type GuideRouteEntry = {
+  tour_id: string;
+  configFile: string;
+  path: string;
+  mediaCount: number;
+  data: GuideRouteConfig;
+  parseError?: string;
+};
+
+export type GuideRouteListResponse = {
+  routes: GuideRouteEntry[];
+  count: number;
+  path: string;
+};
+
+export type GuideRouteMediaFile = {
+  name: string;
+  size: number;
+  lastModified: number;
+  url: string;
+  type: "video" | "audio" | "image" | "animation" | "other";
+};
+
+export type GuideRouteMediaListResponse = {
+  tour_id: string;
+  media: GuideRouteMediaFile[];
+  count: number;
+};
+
+export async function getGuideRoutes(): Promise<GuideRouteListResponse> {
+  return apiFetch("/api/guide-routes");
+}
+
+export async function getGuideRoute(tourId: string): Promise<GuideRouteEntry> {
+  return apiFetch(`/api/guide-routes/${tourId}`);
+}
+
+export async function createGuideRoute(config: GuideRouteConfig): Promise<{ tour_id: string; message: string; data: GuideRouteConfig }> {
+  return apiFetch("/api/guide-routes", {
+    method: "POST",
+    body: JSON.stringify(config),
+  }, 15000);
+}
+
+export async function updateGuideRoute(tourId: string, config: GuideRouteConfig): Promise<{ tour_id: string; message: string }> {
+  return apiFetch(`/api/guide-routes/${tourId}`, {
+    method: "PUT",
+    body: JSON.stringify(config),
+  }, 15000);
+}
+
+export async function deleteGuideRoute(tourId: string): Promise<{ message: string }> {
+  return apiFetch(`/api/guide-routes/${tourId}`, { method: "DELETE" });
+}
+
+export async function getGuideRouteMedia(tourId: string): Promise<GuideRouteMediaListResponse> {
+  return apiFetch(`/api/guide-routes/${tourId}/media`);
+}
+
+export async function uploadGuideRouteMedia(tourId: string, file: File): Promise<{ tour_id: string; filename: string; size: number; url: string }> {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("filename", file.name);
+
+  const url = `${getBaseUrl()}/api/guide-routes/${tourId}/media`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 60000);
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      body: formData,
+      signal: controller.signal,
+      // Note: Do NOT set Content-Type header for FormData — browser sets it with boundary
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: "Upload failed" }));
+      throw new Error(error.error || `HTTP ${response.status}`);
+    }
+
+    return response.json();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+

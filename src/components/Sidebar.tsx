@@ -24,6 +24,7 @@ import {
   Layers,
   Clapperboard,
   MessageSquare,
+  Navigation,
 } from "lucide-react";
 
 type MenuItem = {
