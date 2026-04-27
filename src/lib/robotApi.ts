@@ -776,31 +776,76 @@ export async function getGuideRouteMedia(tourId: string): Promise<GuideRouteMedi
   return apiFetch(`/api/guide-routes/${tourId}/media`);
 }
 
-export async function uploadGuideRouteMedia(tourId: string, file: File): Promise<{ tour_id: string; filename: string; size: number; url: string }> {
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("filename", file.name);
+/**
+ * Upload a media file to a guide route on the robot.
+ * Uses chunked upload for files >1MB to avoid NanoHTTPD's internal body buffer OOM.
+ * Small files (<1MB) are uploaded directly.
+ */
+export async function uploadGuideRouteMedia(
+  tourId: string,
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<{ tour_id: string; filename: string; size: number; url: string }> {
+  const CHUNK_SIZE = 512 * 1024; // 512KB per chunk — small enough for NanoHTTPD
 
-  const url = `${getBaseUrl()}/api/guide-routes/${tourId}/media`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 60000);
-
-  try {
+  // For small files, use direct upload
+  if (file.size < 1_000_000) {
+    const encodedName = encodeURIComponent(file.name);
+    const url = `${getBaseUrl()}/api/guide-routes/${tourId}/media/${encodedName}`;
     const response = await fetch(url, {
       method: "POST",
-      body: formData,
-      signal: controller.signal,
-      // Note: Do NOT set Content-Type header for FormData — browser sets it with boundary
+      body: file,
+      headers: { "Content-Type": "application/octet-stream" },
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({ error: "Upload failed" }));
+      throw new Error(err.error || `HTTP ${response.status}`);
+    }
+    return response.json();
+  }
+
+  // For large files, use chunked upload
+  const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+
+  for (let i = 0; i < totalChunks; i++) {
+    const start = i * CHUNK_SIZE;
+    const end = Math.min(start + CHUNK_SIZE, file.size);
+    const chunk = file.slice(start, end);
+
+    const chunkUrl = `${getBaseUrl()}/api/guide-routes/${tourId}/upload-chunk/${i}`;
+    const res = await fetch(chunkUrl, {
+      method: "POST",
+      body: chunk,
+      headers: { "Content-Type": "application/octet-stream" },
     });
 
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: "Upload failed" }));
-      throw new Error(error.error || `HTTP ${response.status}`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: `Chunk ${i} failed` }));
+      throw new Error(err.error || `Chunk ${i} failed (HTTP ${res.status})`);
     }
 
-    return response.json();
-  } finally {
-    clearTimeout(timeout);
+    if (onProgress) {
+      onProgress(Math.round(((i + 1) / totalChunks) * 100));
+    }
   }
+
+  // Tell server to merge all chunks into the final file
+  const completeUrl = `${getBaseUrl()}/api/guide-routes/${tourId}/upload-complete`;
+  const completeRes = await fetch(completeUrl, {
+    method: "POST",
+    body: JSON.stringify({
+      filename: file.name,
+      totalChunks,
+      totalSize: file.size,
+    }),
+    headers: { "Content-Type": "application/json" },
+  });
+
+  if (!completeRes.ok) {
+    const err = await completeRes.json().catch(() => ({ error: "Merge failed" }));
+    throw new Error(err.error || `Merge failed (HTTP ${completeRes.status})`);
+  }
+
+  return completeRes.json();
 }
 

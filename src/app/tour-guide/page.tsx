@@ -51,6 +51,7 @@ import {
   getTourStatus,
   createGuideRoute,
   updateGuideRoute,
+  deleteGuideRoute,
   uploadGuideRouteMedia,
 } from "@/lib/robotApi";
 import type { RobotSystemMap, MapPlace, TourRouteData, GuideRouteConfig } from "@/lib/robotApi";
@@ -232,8 +233,17 @@ export default function TourGuidePage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this route?")) {
+    if (confirm("Are you sure you want to delete this route? This will also delete all uploaded media files (videos, music, images) from the robot.")) {
       await deleteTourRouteApi(id);
+      // Also delete the native module_guide folder to clean up media files
+      const tourIdNumeric = id.replace(/\D/g, "") || "";
+      if (tourIdNumeric) {
+        try {
+          await deleteGuideRoute(tourIdNumeric);
+        } catch {
+          // Native guide route may not exist yet, that's fine
+        }
+      }
       loadData();
     }
   };
@@ -1150,6 +1160,7 @@ function Step3EditRouteContent({
     route.stops.length > 0 ? route.stops[0].id : null
   );
   const [uploading, setUploading] = useState<string | null>(null); // "video" | "image" | "music" | null
+  const [uploadProgress, setUploadProgress] = useState(0);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const musicInputRef = useRef<HTMLInputElement>(null);
@@ -1170,8 +1181,11 @@ function Step3EditRouteContent({
 
   const handleFileUpload = async (file: File, type: "video" | "image" | "music") => {
     setUploading(type);
+    setUploadProgress(0);
     try {
-      const result = await uploadGuideRouteMedia(tourIdNumeric, file);
+      const result = await uploadGuideRouteMedia(tourIdNumeric, file, (pct) => {
+        setUploadProgress(pct);
+      });
       const filePath = result.filename;
       if (type === "video") {
         handleUpdateStop({ videoUrl: filePath });
@@ -1185,6 +1199,7 @@ function Step3EditRouteContent({
       alert(`Error uploading ${type}: ${e.message || "Unknown error"}`);
     } finally {
       setUploading(null);
+      setUploadProgress(0);
     }
   };
 
@@ -1331,7 +1346,7 @@ function Step3EditRouteContent({
                         className="flex items-center gap-1.5 px-3 py-2 bg-purple-600 text-white rounded-md text-sm hover:bg-purple-700 disabled:opacity-50 whitespace-nowrap"
                       >
                         {uploading === "video" ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                        {uploading === "video" ? "Uploading..." : "Upload Video"}
+                        {uploading === "video" ? `${uploadProgress}%` : "Upload Video"}
                       </button>
                     </div>
                     <input
@@ -1364,7 +1379,7 @@ function Step3EditRouteContent({
                         className="flex items-center gap-1.5 px-3 py-2 bg-purple-600 text-white rounded-md text-sm hover:bg-purple-700 disabled:opacity-50"
                       >
                         {uploading === "image" ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                        {uploading === "image" ? "Uploading..." : "Upload Image"}
+                        {uploading === "image" ? `${uploadProgress}%` : "Upload Image"}
                       </button>
                       <input
                         ref={imageInputRef}
@@ -1428,7 +1443,7 @@ function Step3EditRouteContent({
                     className="flex items-center gap-1.5 px-3 py-2 bg-pink-600 text-white rounded-md text-sm hover:bg-pink-700 disabled:opacity-50 whitespace-nowrap"
                   >
                     {uploading === "music" ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                    {uploading === "music" ? "Uploading..." : "Upload Music"}
+                    {uploading === "music" ? `${uploadProgress}%` : "Upload Music"}
                   </button>
                 </div>
                 <input
