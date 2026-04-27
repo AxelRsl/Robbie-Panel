@@ -73,6 +73,7 @@ type RouteStop = {
   // Multimedia fields for native module_guide sync
   mediaType: "tts" | "video" | "image";
   videoUrl: string;
+  videoLoop: boolean;
   musicTrack: string;
   imageList: string[];
 };
@@ -1363,6 +1364,16 @@ function Step3EditRouteContent({
                     {currentStop.videoUrl && (
                       <p className="text-xs text-green-600 flex items-center gap-1"><Check size={12} /> {currentStop.videoUrl}</p>
                     )}
+                    {/* Loop checkbox */}
+                    <label className="flex items-center gap-2 mt-3">
+                      <input
+                        type="checkbox"
+                        checked={currentStop.videoLoop !== false} // default to true if undefined
+                        onChange={(e) => handleUpdateStop({ videoLoop: e.target.checked })}
+                        className="rounded text-purple-600"
+                      />
+                      <span className="text-xs text-slate-600 dark:text-slate-300">Loop video playback</span>
+                    </label>
                   </div>
                 )}
 
@@ -1493,15 +1504,15 @@ function Step3EditRouteContent({
                 <input
                   type="range"
                   min={5}
-                  max={120}
+                  max={600}
                   value={currentStop.dwellTime}
                   onChange={(e) => handleUpdateStop({ dwellTime: parseInt(e.target.value) })}
                   className="w-full"
                 />
                 <div className="flex justify-between text-xs text-slate-400">
                   <span>5s</span>
-                  <span>60s</span>
-                  <span>120s</span>
+                  <span>5m</span>
+                  <span>10m</span>
                 </div>
               </div>
             </>
