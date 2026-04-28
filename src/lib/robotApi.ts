@@ -421,6 +421,7 @@ export type TourRouteData = {
     order: number;
     mediaType?: "tts" | "video" | "image";
     videoUrl?: string;
+    videoLoop?: boolean;
     musicTrack?: string;
     imageList?: string[];
   }[];
@@ -939,6 +940,7 @@ export async function uploadKnowledgeDocument(file: File): Promise<{ success: bo
     throw new Error(err.error || `HTTP ${response.status}`);
   }
 
+  return response.json();
 }
 
 // Voice Reports

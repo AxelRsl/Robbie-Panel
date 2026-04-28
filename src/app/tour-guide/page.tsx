@@ -42,6 +42,7 @@ import {
   getRobotSystemMaps,
   getRobotMapPlaces,
   getTourRoutes,
+  getGuideRoutes,
   createTourRoute,
   updateTourRoute as updateTourRouteApi,
   deleteTourRoute as deleteTourRouteApi,
@@ -54,8 +55,8 @@ import {
   deleteGuideRoute,
   uploadGuideRouteMedia,
 } from "@/lib/robotApi";
-import type { RobotSystemMap, MapPlace, TourRouteData, GuideRouteConfig } from "@/lib/robotApi";
-import { getCached, setCached, isFresh } from "@/lib/apiCache";
+import type { RobotSystemMap, MapPlace, TourRouteData, GuideRouteConfig, GuideRouteEntry } from "@/lib/robotApi";
+import { getCached, setCached } from "@/lib/apiCache";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -73,7 +74,7 @@ type RouteStop = {
   // Multimedia fields for native module_guide sync
   mediaType: "tts" | "video" | "image";
   videoUrl: string;
-  videoLoop: boolean;
+  videoLoop?: boolean;
   musicTrack: string;
   imageList: string[];
 };
@@ -83,6 +84,76 @@ type TourRoute = TourRouteData;
 type RobotMapWithPlaces = RobotSystemMap & {
   places: MapPlace[];
 };
+
+function getTransitionWordText(content: unknown[]): string {
+  if (!Array.isArray(content)) return "";
+  return content
+    .map((item) => {
+      if (typeof item === "string") return item;
+      if (item && typeof item === "object" && "text" in item && typeof item.text === "string") {
+        return item.text;
+      }
+      return "";
+    })
+    .filter(Boolean)
+    .join(" ");
+}
+
+function mapGuideRouteToTourRoute(route: GuideRouteEntry): TourRoute {
+  const config = route.data;
+  const startPoint = config.tour_config?.start_point;
+  const mapExplanation = startPoint?.map_explanation;
+  const lineIntro = startPoint?.line_intro;
+  const points = config.tour_config?.points || [];
+
+  return {
+    id: `route_${config.tour_id}`,
+    name: lineIntro?.name || `Route ${config.tour_id}`,
+    alias: lineIntro?.similar_name?.[0] || "",
+    description: lineIntro?.content || "",
+    imageUrl: "",
+    estimatedTime: config.duration || 5,
+    mapId: mapExplanation?.map_id || "",
+    mapName: mapExplanation?.map_name || "",
+    stops: points.map((point, index) => {
+      const primaryBroadcast = point.broadcast?.[0];
+      const primaryText = primaryBroadcast?.text?.[0];
+      const mediaType =
+        primaryBroadcast?.type === "video"
+          ? "video"
+          : primaryBroadcast?.type === "pic"
+            ? "image"
+            : "tts";
+
+      return {
+        id: `${config.tour_id}_stop_${index + 1}`,
+        name: primaryBroadcast?.title || point.point_name || `Stop ${index + 1}`,
+        mapPosition: point.point_name || mapExplanation?.point_list?.[index] || `Point ${index + 1}`,
+        prologueText: getTransitionWordText(point.transition_word?.content || []),
+        crossTalkEnabled: !!point.cross_talk?.enabled,
+        crossTalkText: "",
+        broadcastContent: primaryText?.tts_text || "",
+        dwellTime: point.wait_in_place?.wait_time || 0,
+        order: index,
+        mediaType,
+        videoUrl: mediaType === "video" ? primaryBroadcast?.action || "" : "",
+        musicTrack: primaryText?.tts_track || "",
+        imageList: mediaType === "image" ? primaryBroadcast?.pic?.pic_list || [] : [],
+      };
+    }),
+    soundSettings: {
+      backgroundMusic: points.some((point) => !!point.broadcast?.[0]?.text?.[0]?.tts_track),
+      musicVolume: 50,
+      voiceVolume: Math.max(0, Math.min(100, (config.sound?.tutorialsVolume || 8) * 10)),
+    },
+    explanationMode: "auto",
+    published: true,
+    updatedAt:
+      typeof config.timestamp === "number"
+        ? config.timestamp
+        : Date.parse(String(config.timestamp)) || Date.now(),
+  };
+}
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
@@ -148,17 +219,31 @@ export default function TourGuidePage() {
     }
     setError(null);
     try {
-      // Load routes, maps and tour status in parallel
-      const [routesData, mapsData] = await Promise.all([
+      // Load routes, maps and native guide routes in parallel.
+      // If custom tour-routes is empty, bootstrap from native AgentOS guide-routes.
+      const [routesData, guideRoutesData, mapsData] = await Promise.all([
         getTourRoutes().catch(() => null),
+        getGuideRoutes().catch(() => null),
         getRobotSystemMaps().catch(() => null),
       ]);
       refreshTourStatus();
 
+      let effectiveRoutes = routesData;
+      if (routesData !== null && routesData.length === 0 && guideRoutesData?.routes?.length) {
+        const nativeRoutes = guideRoutesData.routes.map(mapGuideRouteToTourRoute);
+        const importResults = await Promise.allSettled(
+          nativeRoutes.map((route) => createTourRoute(route))
+        );
+        const importedAny = importResults.some((result) => result.status === "fulfilled");
+        effectiveRoutes = importedAny
+          ? await getTourRoutes().catch(() => nativeRoutes)
+          : nativeRoutes;
+      }
+
       // Only update state if we got real data (not null from catch)
-      if (routesData !== null) {
-        setRoutes(routesData);
-        setCached("tour_routes", routesData);
+      if (effectiveRoutes !== null) {
+        setRoutes(effectiveRoutes);
+        setCached("tour_routes", effectiveRoutes);
       }
 
       if (mapsData !== null) {
