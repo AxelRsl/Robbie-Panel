@@ -13,14 +13,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-
-type QAPair = {
-  id: string;
-  question: string;
-  answer: string;
-  category: string;
-  enabled: boolean;
-};
+import { getKnowledgeQA, saveKnowledgeQA, QAPair } from "@/lib/robotApi";
 
 const defaultQA: QAPair[] = [
   {
@@ -39,25 +32,33 @@ const defaultQA: QAPair[] = [
     category: "Configuración",
     enabled: true,
   },
-  {
-    id: "3",
-    question: "¿Cómo agrego respuestas frecuentes?",
-    answer:
-      "Desde Knowledge Q&A > Q&A Database puedes crear pares de pregunta y respuesta en tiempo real.",
-    category: "Soporte",
-    enabled: true,
-  },
 ];
 
 const qCategories = ["Todas", "General", "Configuración", "Soporte", "Productos"];
 
 export default function KnowledgeDatabasePage() {
-  const [qaList, setQaList] = useState<QAPair[]>(defaultQA);
+  const [qaList, setQaList] = useState<QAPair[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("Todas");
   const [editing, setEditing] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<QAPair | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    async function loadQA() {
+      try {
+        const data = await getKnowledgeQA();
+        setQaList(data || []);
+      } catch (err) {
+        console.error("Failed to load QA list:", err);
+        setQaList([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadQA();
+  }, []);
 
   const filtered = qaList.filter((qa) => {
     const matchSearch =
@@ -72,22 +73,36 @@ export default function KnowledgeDatabasePage() {
     setEditForm({ ...qa });
   };
 
+  const syncToApi = async (newList: QAPair[]) => {
+    try {
+      await saveKnowledgeQA(newList);
+    } catch (err) {
+      console.error("Failed to save QA list:", err);
+      alert("No se pudo guardar en el robot");
+    }
+  };
+
   const handleSave = async () => {
     if (!editForm || !editForm.question.trim() || !editForm.answer.trim()) {
       return;
     }
 
+    let newList;
     setQaList((prev) => {
       const exists = prev.find((q) => q.id === editForm.id);
-      if (exists) return prev.map((q) => (q.id === editForm.id ? editForm : q));
-      return [...prev, editForm];
+      if (exists) newList = prev.map((q) => (q.id === editForm.id ? editForm : q));
+      else newList = [...prev, editForm];
+      return newList;
     });
     setEditing(null);
     setEditForm(null);
+    if (newList) await syncToApi(newList);
   };
 
   const handleDelete = async (id: string) => {
-    setQaList((prev) => prev.filter((q) => q.id !== id));
+    const newList = qaList.filter((q) => q.id !== id);
+    setQaList(newList);
+    await syncToApi(newList);
   };
 
   const handleAdd = () => {

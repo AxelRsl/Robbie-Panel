@@ -849,3 +849,95 @@ export async function uploadGuideRouteMedia(
   return completeRes.json();
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Knowledge Q&A
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type QAPair = {
+  id: string;
+  question: string;
+  answer: string;
+  category: string;
+  enabled: boolean;
+};
+
+export async function getKnowledgeQA(): Promise<QAPair[]> {
+  return apiFetch("/api/knowledge", {}, 5000);
+}
+
+export async function saveKnowledgeQA(data: QAPair[]): Promise<{ success: boolean }> {
+  return apiFetch("/api/knowledge", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Custom Lexicon
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type LexiconItem = {
+  id: string;
+  term: string;
+  pronunciation: string;
+  meaning: string;
+  category: string;
+  enabled: boolean;
+};
+
+export async function getLexicon(): Promise<LexiconItem[]> {
+  return apiFetch("/api/lexicon", {}, 5000);
+}
+
+export async function saveLexicon(data: LexiconItem[]): Promise<{ success: boolean }> {
+  return apiFetch("/api/lexicon", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Knowledge Documents
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type KnowledgeDocument = {
+  id: string;
+  fileName: string;
+  status: "Ready" | "Processing" | "Error";
+  fileSize: string;
+  fileType: string;
+  uploadTime: string;
+  sourceUrl: string;
+  storagePath?: string;
+  errorMessage?: string;
+};
+
+export async function getKnowledgeDocuments(): Promise<KnowledgeDocument[]> {
+  return apiFetch("/api/knowledge-documents", {}, 5000);
+}
+
+export async function saveKnowledgeDocuments(data: KnowledgeDocument[]): Promise<{ success: boolean }> {
+  return apiFetch("/api/knowledge-documents", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function uploadKnowledgeDocument(file: File): Promise<{ success: boolean; path: string }> {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("fileName", file.name);
+
+  const url = `${getBaseUrl()}/api/knowledge-documents/upload`;
+  const response = await fetch(url, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({ error: "Upload failed" }));
+    throw new Error(err.error || `HTTP ${response.status}`);
+  }
+
+  return response.json();
+}

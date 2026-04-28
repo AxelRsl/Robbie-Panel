@@ -4,20 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Plus, Pencil, Trash2, Search, Check, X, Upload, FileUp } from "lucide-react";
 
 
-// TODO: File upload functionality requires robot API extension
-// For now, documents are managed locally on the robot
-
-type KnowledgeDocument = {
-  id: string;
-  fileName: string;
-  status: "Ready" | "Processing" | "Error";
-  fileSize: string;
-  fileType: string;
-  uploadTime: string;
-  sourceUrl: string;
-  storagePath?: string;
-  errorMessage?: string;
-};
+import { getKnowledgeDocuments, saveKnowledgeDocuments, uploadKnowledgeDocument, KnowledgeDocument } from "@/lib/robotApi";
 
 const defaultDocuments: KnowledgeDocument[] = [];
 
@@ -31,7 +18,8 @@ const statusBadge: Record<KnowledgeDocument["status"], string> = {
 };
 
 export default function KnowledgeDocumentsPage() {
-  const [documents, setDocuments] = useState<KnowledgeDocument[]>(defaultDocuments);
+  const [documents, setDocuments] = useState<KnowledgeDocument[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<KnowledgeDocument | null>(null);
@@ -41,6 +29,21 @@ export default function KnowledgeDocumentsPage() {
   const [uploadError, setUploadError] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const data = await getKnowledgeDocuments();
+        setDocuments(data || []);
+      } catch (e) {
+        console.error("Error loading docs:", e);
+        setDocuments([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
 
   const filtered = useMemo(() => {
     const normalized = query.toLowerCase();
@@ -62,17 +65,29 @@ export default function KnowledgeDocumentsPage() {
     setForm(null);
   };
 
+  const syncToApi = async (newList: KnowledgeDocument[]) => {
+    try {
+      await saveKnowledgeDocuments(newList);
+    } catch (e) {
+      console.error("Error saving docs:", e);
+      alert("No se pudo guardar en el robot");
+    }
+  };
+
   const save = async () => {
     if (!form || !form.fileName.trim() || !form.fileType.trim()) {
       return;
     }
 
+    let newList;
     setDocuments((prev) => {
       const exists = prev.find((item) => item.id === form.id);
-      if (exists) return prev.map((item) => (item.id === form.id ? form : item));
-      return [form, ...prev];
+      if (exists) newList = prev.map((item) => (item.id === form.id ? form : item));
+      else newList = [form, ...prev];
+      return newList;
     });
     cancelEdit();
+    if (newList) await syncToApi(newList);
   };
 
   const addNew = () => {
@@ -82,7 +97,9 @@ export default function KnowledgeDocumentsPage() {
   };
 
   const removeDoc = async (id: string) => {
-    setDocuments((prev) => prev.filter((item) => item.id !== id));
+    const newList = documents.filter((item) => item.id !== id);
+    setDocuments(newList);
+    await syncToApi(newList);
   };
 
   const formatBytes = (bytes: number) => {
@@ -136,21 +153,24 @@ export default function KnowledgeDocumentsPage() {
 
     const extension = getExtension(selectedFile.name).toUpperCase() || "FILE";
     const id = `doc_${Date.now()}`;
-    const newDoc: KnowledgeDocument = {
-      id,
-      fileName: selectedFile.name,
-      status: "Ready",
-      fileSize: formatBytes(selectedFile.size),
-      fileType: extension,
-      uploadTime: new Date().toISOString(),
-      sourceUrl: "",
-    };
 
     setIsUploading(true);
     try {
-      // Simulate network request
-      await new Promise(resolve => setTimeout(resolve, 500));
-      setDocuments(prev => [newDoc, ...prev]);
+      const res = await uploadKnowledgeDocument(selectedFile);
+      const newDoc: KnowledgeDocument = {
+        id,
+        fileName: selectedFile.name,
+        status: "Ready",
+        fileSize: formatBytes(selectedFile.size),
+        fileType: extension,
+        uploadTime: new Date().toISOString(),
+        sourceUrl: "",
+        storagePath: res.path
+      };
+
+      const newList = [newDoc, ...documents];
+      setDocuments(newList);
+      await saveKnowledgeDocuments(newList);
       setShowUploadModal(false);
       setSelectedFile(null);
       setUploadError("");

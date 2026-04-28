@@ -4,14 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BookText, Plus, Pencil, Trash2, Search, Check, X } from "lucide-react";
 
 
-type LexiconItem = {
-  id: string;
-  term: string;
-  pronunciation: string;
-  meaning: string;
-  category: string;
-  enabled: boolean;
-};
+import { getLexicon, saveLexicon, LexiconItem } from "@/lib/robotApi";
 
 const defaultLexicon: LexiconItem[] = [
   {
@@ -35,10 +28,26 @@ const defaultLexicon: LexiconItem[] = [
 const categories = ["Marca", "Técnico", "Producto", "Ubicación", "Operación"];
 
 export default function CustomLexiconPage() {
-  const [items, setItems] = useState<LexiconItem[]>(defaultLexicon);
+  const [items, setItems] = useState<LexiconItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<LexiconItem | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const data = await getLexicon();
+        setItems(data || []);
+      } catch (e) {
+        console.error("Error loading lexicon:", e);
+        setItems([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
 
   const filtered = useMemo(() => {
     const normalized = query.toLowerCase();
@@ -60,17 +69,29 @@ export default function CustomLexiconPage() {
     setForm(null);
   };
 
+  const syncToApi = async (newList: LexiconItem[]) => {
+    try {
+      await saveLexicon(newList);
+    } catch (e) {
+      console.error("Error saving lexicon:", e);
+      alert("No se pudo guardar en el robot");
+    }
+  };
+
   const save = async () => {
     if (!form || !form.term.trim() || !form.meaning.trim()) {
       return;
     }
 
+    let newList;
     setItems((prev) => {
       const exists = prev.find((item) => item.id === form.id);
-      if (exists) return prev.map((item) => (item.id === form.id ? form : item));
-      return [form, ...prev];
+      if (exists) newList = prev.map((item) => (item.id === form.id ? form : item));
+      else newList = [form, ...prev];
+      return newList;
     });
     cancelEdit();
+    if (newList) await syncToApi(newList);
   };
 
   const addNew = () => {
@@ -88,7 +109,9 @@ export default function CustomLexiconPage() {
   };
 
   const removeItem = async (id: string) => {
-    setItems((prev) => prev.filter((item) => item.id !== id));
+    const newList = items.filter((item) => item.id !== id);
+    setItems(newList);
+    await syncToApi(newList);
   };
 
   return (
