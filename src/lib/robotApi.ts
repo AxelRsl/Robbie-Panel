@@ -939,5 +939,22 @@ export async function uploadKnowledgeDocument(file: File): Promise<{ success: bo
     throw new Error(err.error || `HTTP ${response.status}`);
   }
 
-  return response.json();
+}
+
+// Voice Reports
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type ConversationLog = {
+  id: string;
+  robot: string;
+  user: string;
+  question: string;
+  answer: string;
+  resolved: boolean;
+  timestamp: string;
+  duration: string;
+};
+
+export async function getVoiceReports(): Promise<ConversationLog[]> {
+  return apiFetch("/api/voice-reports", {}, 5000);
 }
