@@ -582,6 +582,82 @@ export async function bulkCreateAnimations(animations: Partial<RobotAnimation>[]
   });
 }
 
+export type AvatarFaceStatus = {
+  connected: boolean;
+  supported: boolean;
+  proceduralAnimations?: boolean;
+  headServicePackage: string;
+  animationEngine?: string;
+  supportedEmotions?: string[];
+  supportedAnimations?: string[];
+  actions: string[];
+  status?: string;
+  error?: string;
+};
+
+export type AvatarFacePreset = {
+  id: string;
+  emotion: string;
+  description: string;
+};
+
+export type AvatarFacePlayRequest = {
+  type?: "expression" | "animation";
+  emotion?: string;
+  preset?: string;
+  animationName?: string;
+  animation?: string;
+  speed?: number;
+  loop?: boolean;
+  durationMs?: number;
+};
+
+export type AvatarFacePlayResponse = {
+  ok: boolean;
+  action: string;
+  emotion?: string;
+  animationName?: string;
+  durationMs?: number;
+  speed?: number;
+  loop?: boolean;
+  message?: string;
+};
+
+export async function getAvatarFaceStatus(): Promise<AvatarFaceStatus> {
+  return apiFetch("/api/avatar-face/status");
+}
+
+export async function getAvatarFacePresets(): Promise<{ connected: boolean; presets: AvatarFacePreset[] }> {
+  return apiFetch("/api/avatar-face/presets");
+}
+
+export async function playAvatarFaceAnimation(request: AvatarFacePlayRequest): Promise<AvatarFacePlayResponse> {
+  return apiFetch("/api/avatar-face/play", {
+    method: "POST",
+    body: JSON.stringify(request),
+  }, 15000);
+}
+
+export async function stopAvatarFaceAnimation(): Promise<{ ok: boolean; action: string; message?: string }> {
+  return apiFetch("/api/avatar-face/stop", { method: "POST" }, 15000);
+}
+
+export async function enableAvatarFaceData(): Promise<{ ok: boolean; action: string }> {
+  return apiFetch("/api/avatar-face/enable", { method: "POST" }, 15000);
+}
+
+export async function disableAvatarFaceData(): Promise<{ ok: boolean; action: string }> {
+  return apiFetch("/api/avatar-face/disable", { method: "POST" }, 15000);
+}
+
+export async function startFaceDataRecording(): Promise<{ ok: boolean; action: string }> {
+  return apiFetch("/api/avatar-face/record/start", { method: "POST" }, 15000);
+}
+
+export async function stopFaceDataRecording(): Promise<{ ok: boolean; action: string }> {
+  return apiFetch("/api/avatar-face/record/stop", { method: "POST" }, 15000);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Module Data (read-only from robot's OrionBase moduledata filesystem)
 // ─────────────────────────────────────────────────────────────────────────────
