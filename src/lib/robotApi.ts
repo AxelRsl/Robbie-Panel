@@ -1036,3 +1036,150 @@ export type ConversationLog = {
 export async function getVoiceReports(): Promise<ConversationLog[]> {
   return apiFetch("/api/voice-reports", {}, 5000);
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Scene Projects & Functions (Robbie home menu templates)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type TemplateType =
+  | "THREE_CARDS"
+  | "FOUR_CARDS"
+  | "FIVE_CARDS"
+  | "BUBBLE_LEFT"
+  | "BUBBLE_BOTTOM"
+  | "FUNCTIONAL_GRID";
+
+export type TitleType = "TEXT" | "IMAGE";
+
+export type SceneFunction = {
+  id: string;
+  projectId: string;
+  name: string;
+  icon: string;
+  activationCommand: string;
+  orderIndex: number;
+  color: string;
+  description: string;
+  createdAt?: number;
+  updatedAt?: number;
+};
+
+export type SceneProject = {
+  id: string;
+  name: string;
+  titleType: TitleType;
+  titleText: string;
+  titleImageUrl: string;
+  templateType: TemplateType;
+  backgroundImageUrl: string;
+  backgroundColor: string;
+  isActive: boolean;
+  functions?: SceneFunction[];
+  createdAt?: number;
+  updatedAt?: number;
+};
+
+export async function getSceneProjects(): Promise<SceneProject[]> {
+  return apiFetch("/api/scene-projects");
+}
+
+export async function getActiveSceneProject(): Promise<SceneProject | null> {
+  try {
+    return await apiFetch("/api/scene-projects/active");
+  } catch {
+    return null;
+  }
+}
+
+export async function getSceneProject(id: string): Promise<SceneProject> {
+  return apiFetch(`/api/scene-projects/${id}`);
+}
+
+export async function createSceneProject(project: Partial<SceneProject>): Promise<SceneProject> {
+  return apiFetch("/api/scene-projects", {
+    method: "POST",
+    body: JSON.stringify(project),
+  }, 15000);
+}
+
+export async function updateSceneProject(id: string, project: Partial<SceneProject>): Promise<SceneProject> {
+  return apiFetch(`/api/scene-projects/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(project),
+  }, 15000);
+}
+
+export async function activateSceneProject(id: string): Promise<SceneProject> {
+  return apiFetch(`/api/scene-projects/${id}/activate`, {
+    method: "PUT",
+  }, 15000);
+}
+
+export async function deleteSceneProject(id: string): Promise<void> {
+  await apiFetch(`/api/scene-projects/${id}`, { method: "DELETE" });
+}
+
+export async function getSceneFunctions(projectId: string): Promise<SceneFunction[]> {
+  return apiFetch(`/api/scene-projects/${projectId}/functions`);
+}
+
+export async function createSceneFunction(projectId: string, fn: Partial<SceneFunction>): Promise<SceneFunction> {
+  return apiFetch(`/api/scene-projects/${projectId}/functions`, {
+    method: "POST",
+    body: JSON.stringify(fn),
+  });
+}
+
+export async function updateSceneFunction(projectId: string, funcId: string, fn: Partial<SceneFunction>): Promise<SceneFunction> {
+  return apiFetch(`/api/scene-projects/${projectId}/functions/${funcId}`, {
+    method: "PUT",
+    body: JSON.stringify(fn),
+  });
+}
+
+export async function deleteSceneFunction(projectId: string, funcId: string): Promise<void> {
+  await apiFetch(`/api/scene-projects/${projectId}/functions/${funcId}`, { method: "DELETE" });
+}
+
+export async function reorderSceneFunctions(projectId: string, order: string[]): Promise<SceneFunction[]> {
+  return apiFetch(`/api/scene-projects/${projectId}/functions/reorder`, {
+    method: "PUT",
+    body: JSON.stringify({ order }),
+  });
+}
+
+// ─── Scene Project Images ──────────────────────────────────────────────────
+
+export type SceneImage = {
+  filename: string;
+  size: number;
+  url: string;
+  lastModified?: number;
+};
+
+export async function listSceneImages(): Promise<{ images: SceneImage[]; count: number }> {
+  return apiFetch("/api/scene-projects/images");
+}
+
+export function getSceneImageUrl(filename: string): string {
+  return `${getBaseUrl()}/api/scene-projects/images/${encodeURIComponent(filename)}`;
+}
+
+export async function uploadSceneImage(file: File): Promise<{ filename: string; size: number; url: string }> {
+  const encodedName = encodeURIComponent(file.name);
+  const url = `${getBaseUrl()}/api/scene-projects/images/${encodedName}`;
+  const response = await fetch(url, {
+    method: "POST",
+    body: file,
+    headers: { "Content-Type": "application/octet-stream" },
+  });
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({ error: "Upload failed" }));
+    throw new Error(err.error || `HTTP ${response.status}`);
+  }
+  return response.json();
+}
+
+export async function deleteSceneImage(filename: string): Promise<void> {
+  await apiFetch(`/api/scene-projects/images/${encodeURIComponent(filename)}`, { method: "DELETE" });
+}
