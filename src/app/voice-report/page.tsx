@@ -9,61 +9,83 @@ import {
   Clock,
   ThumbsUp,
   ThumbsDown,
-  ChevronDown,
 } from "lucide-react";
 import { getVoiceReports, ConversationLog } from "@/lib/robotApi";
 
 const defaultStats = {
   totalConversations: 0,
-  avgDuration: "10s",
+  avgDuration: "0s",
   resolvedRate: 100,
-  topQuestions: [
-    { question: "Esperando interacciones...", count: 0 },
-  ],
-  dailyCount: [0, 0, 0, 0, 0, 0, 0],
+  topQuestions: [] as { question: string; count: number }[],
+  dailyCount: Array(14).fill(0),
 };
+
+// Helper for native Date formatting
+function startOfDay(date: Date) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function subDays(date: Date, days: number) {
+  const d = new Date(date);
+  d.setDate(d.getDate() - days);
+  return d;
+}
+
+function isAfter(date1: Date, date2: Date) {
+  return date1.getTime() > date2.getTime();
+}
+
+function isSameDay(date1: Date, date2: Date) {
+  return date1.getFullYear() === date2.getFullYear() &&
+         date1.getMonth() === date2.getMonth() &&
+         date1.getDate() === date2.getDate();
+}
+
+function formatDayLabel(date: Date) {
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${date.getDate()} ${months[date.getMonth()]}`;
+}
+
+function formatFullDate(date: Date) {
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return `${pad(date.getDate())} ${months[date.getMonth()]} ${date.getFullYear()}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 export default function VoiceReportPage() {
   const [period, setPeriod] = useState("today");
+  const [allLogs, setAllLogs] = useState<ConversationLog[]>([]);
   const [logs, setLogs] = useState<ConversationLog[]>([]);
   const [stats, setStats] = useState(defaultStats);
   const [loading, setLoading] = useState(true);
+
+  // Helper to parse date since older data might only be "HH:mm"
+  const parseLogDate = (timestamp: string) => {
+    if (timestamp.includes("T") || timestamp.includes("-")) {
+      const parsed = new Date(timestamp);
+      if (!isNaN(parsed.getTime())) return parsed;
+    }
+    // Fallback for "HH:mm"
+    const fallback = new Date();
+    const parts = timestamp.split(":");
+    if (parts.length === 2) {
+      fallback.setHours(parseInt(parts[0], 10), parseInt(parts[1], 10), 0, 0);
+    }
+    return fallback;
+  };
+
+  const parseDuration = (duration: string | number) => {
+    if (typeof duration === "number") return duration;
+    return parseInt(duration.replace("s", ""), 10) || 5;
+  };
 
   useEffect(() => {
     async function load() {
       try {
         const data = await getVoiceReports();
-        setLogs(data || []);
-        
-        if (data && data.length > 0) {
-          const resolvedCount = data.filter(d => d.resolved).length;
-          const resolvedRate = Math.round((resolvedCount / data.length) * 100);
-          
-          // Compute frequencies
-          const questionFreq: Record<string, number> = {};
-          data.forEach(d => {
-            questionFreq[d.question] = (questionFreq[d.question] || 0) + 1;
-          });
-          
-          const topQuestions = Object.entries(questionFreq)
-            .map(([question, count]) => ({ question, count }))
-            .sort((a, b) => b.count - a.count)
-            .slice(0, 8);
-
-          // Mock daily count using total for today and random previous days
-          const dailyCount = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, data.length];
-          for (let i = 0; i < 13; i++) {
-            dailyCount[i] = Math.floor(Math.random() * (data.length + 10));
-          }
-
-          setStats({
-            totalConversations: data.length,
-            avgDuration: "10s",
-            resolvedRate,
-            topQuestions,
-            dailyCount,
-          });
-        }
+        setAllLogs(data || []);
       } catch (e) {
         console.error("Error loading voice reports:", e);
       } finally {
@@ -71,12 +93,74 @@ export default function VoiceReportPage() {
       }
     }
     load();
-    // Auto refresh every 10 seconds to act like a live dashboard
     const interval = setInterval(load, 10000);
     return () => clearInterval(interval);
   }, []);
 
-  // Compute unique visitors mock (80% of total interactions)
+  useEffect(() => {
+    if (!allLogs) return;
+
+    const now = new Date();
+    let cutoff = startOfDay(now);
+
+    if (period === "week") {
+      cutoff = startOfDay(subDays(now, 7));
+    } else if (period === "month") {
+      cutoff = startOfDay(subDays(now, 30));
+    }
+
+    // Filter logs for the selected period
+    const filteredLogs = allLogs.filter((log) => {
+      const logDate = parseLogDate(log.timestamp);
+      return isAfter(logDate, cutoff) || isSameDay(logDate, cutoff);
+    });
+
+    setLogs(filteredLogs);
+
+    if (filteredLogs.length > 0) {
+      const resolvedCount = filteredLogs.filter(d => d.resolved).length;
+      const resolvedRate = Math.round((resolvedCount / filteredLogs.length) * 100);
+      
+      const totalDuration = filteredLogs.reduce((acc, log) => acc + parseDuration(log.duration), 0);
+      const avgDur = Math.round(totalDuration / filteredLogs.length);
+
+      const questionFreq: Record<string, number> = {};
+      filteredLogs.forEach(d => {
+        questionFreq[d.question] = (questionFreq[d.question] || 0) + 1;
+      });
+      
+      const topQuestions = Object.entries(questionFreq)
+        .map(([question, count]) => ({ question, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 8);
+
+      // Compute actual daily count for the last 14 days
+      const dailyCount = Array(14).fill(0);
+      allLogs.forEach(log => {
+        const logDate = parseLogDate(log.timestamp);
+        for (let i = 0; i < 14; i++) {
+          if (isSameDay(logDate, subDays(now, 13 - i))) {
+            dailyCount[i]++;
+            break;
+          }
+        }
+      });
+
+      setStats({
+        totalConversations: filteredLogs.length,
+        avgDuration: `${avgDur}s`,
+        resolvedRate,
+        topQuestions,
+        dailyCount,
+      });
+    } else {
+      setStats({
+        ...defaultStats,
+        dailyCount: Array(14).fill(0) // Empty graph
+      });
+    }
+  }, [allLogs, period]);
+
   const uniqueVisitors = Math.max(1, Math.round(stats.totalConversations * 0.8));
 
   return (
@@ -88,8 +172,8 @@ export default function VoiceReportPage() {
         </div>
         <select value={period} onChange={(e) => setPeriod(e.target.value)} className="input-field w-auto">
           <option value="today">Today</option>
-          <option value="week">This Week</option>
-          <option value="month">This Month</option>
+          <option value="week">Last 7 Days</option>
+          <option value="month">Last 30 Days</option>
         </select>
       </div>
 
@@ -98,7 +182,7 @@ export default function VoiceReportPage() {
         <StatCard icon={<MessageSquare size={20} />} label="Conversations" value={stats.totalConversations.toLocaleString()} color="blue" />
         <StatCard icon={<Clock size={20} />} label="Avg Duration" value={stats.avgDuration} color="purple" />
         <StatCard icon={<ThumbsUp size={20} />} label="Resolved" value={`${stats.resolvedRate}%`} color="green" />
-        <StatCard icon={<Users size={20} />} label="Unique Visitors" value={uniqueVisitors.toString()} color="orange" />
+        <StatCard icon={<Users size={20} />} label="Unique Visitors" value={stats.totalConversations === 0 ? "0" : uniqueVisitors.toString()} color="orange" />
       </div>
 
       <div className="grid grid-cols-3 gap-4 mb-6">
@@ -111,10 +195,15 @@ export default function VoiceReportPage() {
             {stats.dailyCount.map((count, i) => {
               const maxVal = Math.max(...stats.dailyCount, 1);
               const h = (count / maxVal) * 100;
+              const dayLabel = formatDayLabel(subDays(new Date(), 13 - i));
               return (
-                <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                <div key={i} className="flex-1 flex flex-col items-center gap-1 group relative">
                   <span className="text-[10px] text-slate-400">{count}</span>
                   <div className="w-full bg-pink-500 rounded-t transition-all hover:bg-pink-600" style={{ height: `${Math.max(1, h)}%` }} />
+                  {/* Tooltip */}
+                  <div className="absolute -bottom-6 opacity-0 group-hover:opacity-100 text-[9px] text-slate-500 bg-slate-100 dark:bg-slate-800 px-1 rounded whitespace-nowrap transition-opacity">
+                    {dayLabel}
+                  </div>
                 </div>
               );
             })}
@@ -125,43 +214,54 @@ export default function VoiceReportPage() {
         <div className="glass-panel rounded-xl p-5">
           <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">Top Questions</h3>
           <div className="space-y-2">
-            {stats.topQuestions.slice(0, 6).map((q, i) => (
+            {stats.topQuestions.length > 0 ? stats.topQuestions.slice(0, 6).map((q, i) => (
               <div key={i} className="flex items-center gap-2">
                 <span className="text-xs text-slate-400 w-4 text-right">{i + 1}</span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-slate-700 dark:text-slate-300 truncate">{q.question}</p>
+                  <p className="text-xs text-slate-700 dark:text-slate-300 truncate" title={q.question}>{q.question}</p>
                 </div>
                 <span className="text-xs font-medium text-pink-600 dark:text-pink-400 flex-shrink-0">{q.count}</span>
               </div>
-            ))}
+            )) : (
+              <p className="text-xs text-slate-400 italic">No hay preguntas registradas</p>
+            )}
           </div>
         </div>
       </div>
 
       {/* Conversation Logs */}
       <div className="glass-panel rounded-xl">
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
           <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Recent Conversations</h3>
+          <span className="text-xs text-slate-400">{logs.length} resultados</span>
         </div>
-        <div className="divide-y divide-slate-100 dark:divide-slate-700">
-          {logs.map((log) => (
-            <div key={log.id} className="px-5 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-              <div className="flex items-center gap-3 mb-1.5">
-                <span className="text-xs font-mono text-slate-400">{log.timestamp}</span>
-                <span className="text-xs bg-pink-50 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400 px-1.5 py-0.5 rounded">{log.robot}</span>
-                <span className="text-xs text-slate-400">{log.duration}</span>
-                {log.resolved ? (
-                  <ThumbsUp size={12} className="text-green-500" />
-                ) : (
-                  <ThumbsDown size={12} className="text-red-400" />
-                )}
+        <div className="divide-y divide-slate-100 dark:divide-slate-700 max-h-[500px] overflow-y-auto">
+          {logs.length > 0 ? logs.map((log) => {
+            const date = parseLogDate(log.timestamp);
+            const dateStr = formatFullDate(date);
+            return (
+              <div key={log.id} className="px-5 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                <div className="flex items-center gap-3 mb-1.5">
+                  <span className="text-xs font-mono text-slate-400">{dateStr}</span>
+                  <span className="text-xs bg-pink-50 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400 px-1.5 py-0.5 rounded">{log.robot}</span>
+                  <span className="text-xs text-slate-400">{parseDuration(log.duration)}s</span>
+                  {log.resolved ? (
+                    <ThumbsUp size={12} className="text-green-500" />
+                  ) : (
+                    <ThumbsDown size={12} className="text-red-400" />
+                  )}
+                </div>
+                <div className="ml-12 space-y-1">
+                  <p className="text-sm text-slate-800 dark:text-slate-200"><span className="text-slate-400 text-xs mr-1">Q:</span>{log.question}</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400"><span className="text-slate-400 text-xs mr-1">A:</span>{log.answer}</p>
+                </div>
               </div>
-              <div className="ml-12 space-y-1">
-                <p className="text-sm text-slate-800 dark:text-slate-200"><span className="text-slate-400 text-xs mr-1">Q:</span>{log.question}</p>
-                <p className="text-sm text-slate-500 dark:text-slate-400"><span className="text-slate-400 text-xs mr-1">A:</span>{log.answer}</p>
-              </div>
+            );
+          }) : (
+            <div className="px-5 py-8 text-center text-slate-400 text-sm">
+              No hay conversaciones en este periodo
             </div>
-          ))}
+          )}
         </div>
       </div>
     </div>
@@ -187,3 +287,4 @@ function StatCard({ icon, label, value, color }: { icon: React.ReactNode; label:
     </div>
   );
 }
+

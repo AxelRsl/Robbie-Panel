@@ -1030,7 +1030,7 @@ export type ConversationLog = {
   answer: string;
   resolved: boolean;
   timestamp: string;
-  duration: string;
+  duration: string | number;
 };
 
 export async function getVoiceReports(): Promise<ConversationLog[]> {
