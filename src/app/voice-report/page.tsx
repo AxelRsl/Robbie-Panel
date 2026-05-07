@@ -117,6 +117,18 @@ export default function VoiceReportPage() {
 
     setLogs(filteredLogs);
 
+    // Compute actual daily count for the last 14 days from ALL logs
+    const dailyCount = Array(14).fill(0);
+    allLogs.forEach(log => {
+      const logDate = parseLogDate(log.timestamp);
+      for (let i = 0; i < 14; i++) {
+        if (isSameDay(logDate, subDays(now, 13 - i))) {
+          dailyCount[i]++;
+          break;
+        }
+      }
+    });
+
     if (filteredLogs.length > 0) {
       const resolvedCount = filteredLogs.filter(d => d.resolved).length;
       const resolvedRate = Math.round((resolvedCount / filteredLogs.length) * 100);
@@ -134,18 +146,6 @@ export default function VoiceReportPage() {
         .sort((a, b) => b.count - a.count)
         .slice(0, 8);
 
-      // Compute actual daily count for the last 14 days
-      const dailyCount = Array(14).fill(0);
-      allLogs.forEach(log => {
-        const logDate = parseLogDate(log.timestamp);
-        for (let i = 0; i < 14; i++) {
-          if (isSameDay(logDate, subDays(now, 13 - i))) {
-            dailyCount[i]++;
-            break;
-          }
-        }
-      });
-
       setStats({
         totalConversations: filteredLogs.length,
         avgDuration: `${avgDur}s`,
@@ -156,7 +156,7 @@ export default function VoiceReportPage() {
     } else {
       setStats({
         ...defaultStats,
-        dailyCount: Array(14).fill(0) // Empty graph
+        dailyCount // Keep the graph
       });
     }
   }, [allLogs, period]);
@@ -191,17 +191,19 @@ export default function VoiceReportPage() {
           <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
             <TrendingUp size={16} className="text-pink-600" /> Daily Conversations (Last 14 days)
           </h3>
-          <div className="flex items-end gap-1.5 h-32">
+          <div className="flex items-end gap-1.5 h-32 mt-4">
             {stats.dailyCount.map((count, i) => {
               const maxVal = Math.max(...stats.dailyCount, 1);
               const h = (count / maxVal) * 100;
               const dayLabel = formatDayLabel(subDays(new Date(), 13 - i));
               return (
-                <div key={i} className="flex-1 flex flex-col items-center gap-1 group relative">
-                  <span className="text-[10px] text-slate-400">{count}</span>
-                  <div className="w-full bg-pink-500 rounded-t transition-all hover:bg-pink-600" style={{ height: `${Math.max(1, h)}%` }} />
+                <div key={i} className="flex-1 h-full relative group">
+                  <div className="absolute bottom-0 w-full flex flex-col justify-end items-center" style={{ height: `${h}%`, minHeight: '4px' }}>
+                    <span className="text-[10px] text-slate-400 absolute -top-4">{count > 0 ? count : ''}</span>
+                    <div className="w-full h-full bg-pink-500 rounded-t transition-all hover:bg-pink-600" />
+                  </div>
                   {/* Tooltip */}
-                  <div className="absolute -bottom-6 opacity-0 group-hover:opacity-100 text-[9px] text-slate-500 bg-slate-100 dark:bg-slate-800 px-1 rounded whitespace-nowrap transition-opacity">
+                  <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 text-[9px] text-slate-500 bg-slate-100 dark:bg-slate-800 px-1 rounded whitespace-nowrap transition-opacity z-10">
                     {dayLabel}
                   </div>
                 </div>
