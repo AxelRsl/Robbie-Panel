@@ -41,6 +41,7 @@ import {
 import {
   getRobotSystemMaps,
   getRobotMapPlaces,
+  getCurrentRobotMap,
   getTourRoutes,
   getGuideRoutes,
   createTourRoute,
@@ -167,6 +168,7 @@ export default function TourGuidePage() {
   const [view, setView] = useState<"list" | "create" | "edit">("list");
   const [currentRoute, setCurrentRoute] = useState<TourRoute | null>(null);
   const [wizardStep, setWizardStep] = useState(1);
+  const [currentMapId, setCurrentMapId] = useState<string | null>(null);
   const [tourStatus, setTourStatus] = useState<{
     running: boolean;
     routeId: string | null;
@@ -219,13 +221,17 @@ export default function TourGuidePage() {
     }
     setError(null);
     try {
-      // Load routes, maps and native guide routes in parallel.
+      // Load routes, maps, current map, and native guide routes in parallel.
       // If custom tour-routes is empty, bootstrap from native AgentOS guide-routes.
-      const [routesData, guideRoutesData, mapsData] = await Promise.all([
+      const [routesData, guideRoutesData, mapsData, currentMap] = await Promise.all([
         getTourRoutes().catch(() => null),
         getGuideRoutes().catch(() => null),
         getRobotSystemMaps().catch(() => null),
+        getCurrentRobotMap().catch(() => ({ mapId: null, mapName: null })),
       ]);
+      if (currentMap.mapId) {
+        setCurrentMapId(currentMap.mapId);
+      }
       refreshTourStatus();
 
       let effectiveRoutes = routesData;
@@ -242,8 +248,15 @@ export default function TourGuidePage() {
 
       // Only update state if we got real data (not null from catch)
       if (effectiveRoutes !== null) {
-        setRoutes(effectiveRoutes);
-        setCached("tour_routes", effectiveRoutes);
+        // Deduplicate routes by id (prevents React key warnings)
+        const seenIds = new Set<string>();
+        const uniqueRoutes = effectiveRoutes.filter((r) => {
+          if (seenIds.has(r.id)) return false;
+          seenIds.add(r.id);
+          return true;
+        });
+        setRoutes(uniqueRoutes);
+        setCached("tour_routes", uniqueRoutes);
       }
 
       if (mapsData !== null) {
@@ -286,8 +299,12 @@ export default function TourGuidePage() {
     return () => clearInterval(interval);
   }, [tourStatus?.running, refreshTourStatus]);
 
-  const publishedRoutes = routes.filter((r) => r.published);
-  const unpublishedRoutes = routes.filter((r) => !r.published);
+  // Filter routes that belong to the current robot map (or have no map assigned)
+  const filteredRoutes = currentMapId
+    ? routes.filter((r) => !r.mapId || r.mapId === currentMapId || r.mapName === currentMapId)
+    : routes;
+  const publishedRoutes = filteredRoutes.filter((r) => r.published);
+  const unpublishedRoutes = filteredRoutes.filter((r) => !r.published);
 
   const handleCreateNew = () => {
     setCurrentRoute({
@@ -500,7 +517,12 @@ export default function TourGuidePage() {
           <div className="flex items-center gap-3">
             <Route className="text-pink-600" size={24} />
             <h1 className="text-xl font-heading font-bold text-slate-800 dark:text-slate-100">AOS Tour Guide</h1>
-            <span className="text-sm text-slate-500 dark:text-slate-400">{routes.length} routes</span>
+            <span className="text-sm text-slate-500 dark:text-slate-400">{filteredRoutes.length} routes</span>
+            {currentMapId && (
+              <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-green-500/10 text-green-700 dark:text-green-400 border border-green-500/30">
+                <Map size={10} /> Map: {currentMapId}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <button

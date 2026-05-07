@@ -146,6 +146,13 @@ export default function VoiceReportPage() {
         .sort((a, b) => b.count - a.count)
         .slice(0, 8);
 
+      // Calculate actual unique visitors based on user field
+      const uniqueUsers = new Set();
+      filteredLogs.forEach(log => {
+        if (log.user) uniqueUsers.add(log.user);
+      });
+      const actualUniqueVisitors = uniqueUsers.size > 0 ? uniqueUsers.size : Math.max(1, Math.round(filteredLogs.length * 0.8)); // fallback to mock if field is missing on old logs
+
       setStats({
         totalConversations: filteredLogs.length,
         avgDuration: `${avgDur}s`,
@@ -153,15 +160,18 @@ export default function VoiceReportPage() {
         topQuestions,
         dailyCount,
       });
+
+      setUniqueVisitorCount(actualUniqueVisitors);
     } else {
       setStats({
         ...defaultStats,
         dailyCount // Keep the graph
       });
+      setUniqueVisitorCount(0);
     }
   }, [allLogs, period]);
 
-  const uniqueVisitors = Math.max(1, Math.round(stats.totalConversations * 0.8));
+  const [uniqueVisitorCount, setUniqueVisitorCount] = useState(0);
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -182,7 +192,7 @@ export default function VoiceReportPage() {
         <StatCard icon={<MessageSquare size={20} />} label="Conversations" value={stats.totalConversations.toLocaleString()} color="blue" />
         <StatCard icon={<Clock size={20} />} label="Avg Duration" value={stats.avgDuration} color="purple" />
         <StatCard icon={<ThumbsUp size={20} />} label="Resolved" value={`${stats.resolvedRate}%`} color="green" />
-        <StatCard icon={<Users size={20} />} label="Unique Visitors" value={stats.totalConversations === 0 ? "0" : uniqueVisitors.toString()} color="orange" />
+        <StatCard icon={<Users size={20} />} label="Unique Visitors" value={uniqueVisitorCount.toString()} color="orange" />
       </div>
 
       <div className="grid grid-cols-3 gap-4 mb-6">

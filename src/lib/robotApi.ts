@@ -379,6 +379,10 @@ export async function getRobotSystemMaps(): Promise<{ maps: RobotSystemMap[]; co
   return apiFetch("/api/robot-maps");
 }
 
+export async function getCurrentRobotMap(): Promise<{ mapId: string | null; mapName: string | null }> {
+  return apiFetch("/api/robot-maps/current");
+}
+
 export type MapPlace = {
   id: string;
   name: string;

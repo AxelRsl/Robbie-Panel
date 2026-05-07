@@ -19,6 +19,7 @@ import {
 import {
   getRobotSystemMaps,
   getRobotMapPlaces,
+  getCurrentRobotMap,
   RobotSystemMap,
   MapPlace,
   getRobotApiUrl,
@@ -37,15 +38,22 @@ export default function RobotMapsPage() {
   const [connected, setConnected] = useState(hasData.current);
   const [expandedMap, setExpandedMap] = useState<string | null>(null);
   const [placesState, setPlacesState] = useState<PlacesState>({});
+  const [currentMapId, setCurrentMapId] = useState<string | null>(null);
 
   const loadMaps = async () => {
     if (!hasData.current) setLoading(true);
     setError(null);
     try {
-      const result = await getRobotSystemMaps();
+      const [result, currentMap] = await Promise.all([
+        getRobotSystemMaps(),
+        getCurrentRobotMap().catch(() => ({ mapId: null, mapName: null })),
+      ]);
       setConnected(true);
       setMaps(result.maps);
       setCached("robot_system_maps", result.maps);
+      if (currentMap.mapId) {
+        setCurrentMapId(currentMap.mapId);
+      }
       hasData.current = true;
     } catch (err) {
       if (!hasData.current) {
@@ -213,9 +221,16 @@ export default function RobotMapsPage() {
 
                       {/* Map Info */}
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-slate-800 dark:text-slate-100 truncate text-lg">
-                          {map.name}
-                        </h3>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold text-slate-800 dark:text-slate-100 truncate text-lg">
+                            {map.name}
+                          </h3>
+                          {currentMapId && (map.id === currentMapId || map.name === currentMapId) && (
+                            <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-green-500 text-white font-medium animate-pulse">
+                              <Navigation size={10} /> Active
+                            </span>
+                          )}
+                        </div>
                         <div className="flex items-center gap-3 mt-1">
                           <span className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                             <Calendar size={12} />
