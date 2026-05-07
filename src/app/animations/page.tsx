@@ -40,6 +40,7 @@ import {
   AvatarFacePreset,
 } from "@/lib/robotApi";
 import { getCached, setCached } from "@/lib/apiCache";
+import { RobotFacePreview, RobotEmotion } from "@/components/RobotFacePreview";
 
 const MODULE_META: Record<string, { label: string; desc: string; icon: string }> = {
   module_robot_character_profile: { label: "Personalidad", desc: "Perfil del robot (nombre, rol, empresa)", icon: "bot" },
@@ -202,6 +203,9 @@ export default function AnimationsPage() {
   const [selectedSpeed, setSelectedSpeed] = useState(1);
   const [selectedDuration, setSelectedDuration] = useState(1200);
   const [selectedLoop, setSelectedLoop] = useState(false);
+  const [previewSpeaking, setPreviewSpeaking] = useState(false);
+  const [previewTracking, setPreviewTracking] = useState(true);
+  const [previewEnergy, setPreviewEnergy] = useState(0.74);
   const hasData = useRef(!!getCached("moduledata_list"));
 
   useEffect(() => {
@@ -402,6 +406,35 @@ export default function AnimationsPage() {
           </div>
         </div>
       )}
+
+      <div className="mb-6">
+        <RobotFacePreview
+          emotion={selectedEmotion}
+          energy={previewEnergy}
+          speaking={previewSpeaking || selectedEmotion === "speaking"}
+          tracking={previewTracking}
+          onEmotionChange={(emotion: RobotEmotion) => {
+            setSelectedEmotion(emotion);
+            setPreviewSpeaking(emotion === "speaking");
+          }}
+          onSpeakingChange={setPreviewSpeaking}
+          onTrackingChange={setPreviewTracking}
+        />
+        <div className="mt-3 glass-panel rounded-xl p-4">
+          <label className="flex flex-col gap-2 text-xs text-slate-500 dark:text-slate-400">
+            Energia procedural
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value={previewEnergy}
+              onChange={(e) => setPreviewEnergy(Number(e.target.value))}
+              className="w-full accent-cyan-400"
+            />
+          </label>
+        </div>
+      </div>
 
 
 

@@ -272,3 +272,99 @@ body {
 .dark ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.3);
 }
+
+/* ROBBIE face preview */
+.robot-face-stage {
+  background:
+    linear-gradient(135deg, rgba(2, 6, 7, 0.96), rgba(7, 21, 24, 0.96)),
+    radial-gradient(circle at 42% 38%, rgba(97, 243, 255, 0.18), transparent 45%);
+  border: 1px solid rgba(97, 243, 255, 0.14);
+  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.28);
+  padding: 1rem;
+}
+
+.robot-face-screen {
+  min-height: 320px;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 0.75rem;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent 26%),
+    #020506;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  cursor: crosshair;
+}
+
+.robot-face-svg {
+  width: min(100%, 540px);
+  height: auto;
+  aspect-ratio: 3 / 2;
+  display: block;
+}
+
+.robot-face-controls {
+  width: min(100%, 340px);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 1rem;
+}
+
+.robot-emotion-button,
+.robot-toggle-button {
+  min-height: 2.4rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(226, 232, 240, 0.18);
+  background: rgba(15, 23, 42, 0.62);
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.robot-emotion-button:hover,
+.robot-toggle-button:hover {
+  border-color: rgba(97, 243, 255, 0.48);
+  color: #f8fafc;
+  transform: translateY(-1px);
+}
+
+.robot-emotion-button-active,
+.robot-toggle-button-active {
+  background: rgba(97, 243, 255, 0.16);
+  border-color: rgba(97, 243, 255, 0.72);
+  color: #e9feff;
+  box-shadow: 0 0 24px rgba(97, 243, 255, 0.14);
+}
+
+.robot-face-state {
+  display: grid;
+  gap: 0.45rem;
+  border-radius: 0.5rem;
+  background: rgba(2, 6, 23, 0.52);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  padding: 0.75rem;
+  color: #94a3b8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 768px) {
+  .robot-face-stage {
+    padding: 0.75rem;
+  }
+
+  .robot-face-screen {
+    min-height: 230px;
+  }
+
+  .robot-face-controls {
+    width: 100%;
+  }
+}
