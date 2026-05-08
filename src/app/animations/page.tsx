@@ -16,28 +16,17 @@ import {
   ShoppingBag,
   Sparkles,
   RefreshCw,
-  Video,
   Loader2,
-  Play,
   Square,
-  SlidersHorizontal,
 } from "lucide-react";
 import {
   getModuleList,
   getModuleConfigs,
   updateModuleConfig,
-  getAvatarFaceStatus,
-  getAvatarFacePresets,
-  enableAvatarFaceData,
-  disableAvatarFaceData,
   playAvatarFaceAnimation,
   stopAvatarFaceAnimation,
-  startFaceDataRecording,
-  stopFaceDataRecording,
   ModuleInfo,
   ModuleConfig,
-  AvatarFaceStatus,
-  AvatarFacePreset,
 } from "@/lib/robotApi";
 import { getCached, setCached } from "@/lib/apiCache";
 import { RobotFacePreview, RobotEmotion } from "@/components/RobotFacePreview";
@@ -182,6 +171,18 @@ function renderConfigSummary(moduleName: string, data: any) {
   );
 }
 
+const KAWAII_PRESETS = [
+  { id: "idle",       emotion: "idle",       emoji: "😌", label: "Idle",       description: "Descanso tranquilo, ojos relajados" },
+  { id: "happy",      emotion: "happy",      emoji: "😊", label: "Happy",      description: "Feliz kawaii ^_^ con sparkles" },
+  { id: "sad",        emotion: "sad",        emoji: "😢", label: "Sad",        description: "Ojitos caídos, expresión triste" },
+  { id: "thinking",   emotion: "thinking",   emoji: "🤔", label: "Thinking",   description: "Pensando... un ojo más chico" },
+  { id: "listening",  emotion: "listening",  emoji: "👂", label: "Listening",  description: "Atento, ojitos grandes y alertas" },
+  { id: "speaking",   emotion: "speaking",   emoji: "💬", label: "Speaking",   description: "Hablando, boca dinámica y blush" },
+  { id: "processing", emotion: "processing", emoji: "⏳", label: "Processing", description: "Procesando con bouncing dots" },
+  { id: "sleeping",   emotion: "sleeping",   emoji: "😴", label: "Sleeping",   description: "Dormidito con Zzz flotantes" },
+  { id: "surprised",  emotion: "surprised",  emoji: "😲", label: "Surprised",  description: "Sorpresa! Ojos enormes y burst" },
+];
+
 export default function AnimationsPage() {
   const [modules, setModules] = useState<ModuleInfo[]>(
     () => getCached<ModuleInfo[]>("moduledata_list") || []
@@ -194,15 +195,10 @@ export default function AnimationsPage() {
   const [loadingModule, setLoadingModule] = useState<string | null>(null);
   const [editingConfig, setEditingConfig] = useState<{ module: string; configId: string; json: string } | null>(null);
   const [savingConfig, setSavingConfig] = useState(false);
-  const [avatarStatus, setAvatarStatus] = useState<AvatarFaceStatus | null>(null);
-  const [avatarPresets, setAvatarPresets] = useState<AvatarFacePreset[]>([]);
   const [avatarBusy, setAvatarBusy] = useState<string | null>(null);
   const [avatarMessage, setAvatarMessage] = useState<string | null>(null);
-  const [selectedEmotion, setSelectedEmotion] = useState("happy");
-  const [selectedAnimationName, setSelectedAnimationName] = useState("greeting_loop");
-  const [selectedSpeed, setSelectedSpeed] = useState(1);
-  const [selectedDuration, setSelectedDuration] = useState(1200);
-  const [selectedLoop, setSelectedLoop] = useState(false);
+  const [selectedEmotion, setSelectedEmotion] = useState("idle");
+  const [selectedDuration, setSelectedDuration] = useState(3000);
   const [previewSpeaking, setPreviewSpeaking] = useState(false);
   const [previewTracking, setPreviewTracking] = useState(true);
   const [previewEnergy, setPreviewEnergy] = useState(0.74);
@@ -216,14 +212,8 @@ export default function AnimationsPage() {
     if (!hasData.current) setLoading(true);
     setError(null);
     try {
-      const [data, avatar] = await Promise.all([
-        getModuleList(),
-        getAvatarFaceStatus().catch(() => null),
-      ]);
-      const presets = await getAvatarFacePresets().catch(() => null);
+      const data = await getModuleList();
       setModules(data.modules);
-      setAvatarStatus(avatar);
-      setAvatarPresets(presets?.presets || []);
       setCached("moduledata_list", data.modules);
       setConnected(true);
       hasData.current = true;
@@ -234,29 +224,6 @@ export default function AnimationsPage() {
       }
     } finally {
       setLoading(false);
-    }
-  };
-
-  const runAvatarAction = async (action: "enable" | "disable" | "record-start" | "record-stop") => {
-    setAvatarBusy(action);
-    setAvatarMessage(null);
-    try {
-      const result =
-        action === "enable"
-          ? await enableAvatarFaceData()
-          : action === "disable"
-            ? await disableAvatarFaceData()
-            : action === "record-start"
-              ? await startFaceDataRecording()
-              : await stopFaceDataRecording();
-
-      setAvatarMessage(`${result.action} ejecutado.`);
-      const refreshedStatus = await getAvatarFaceStatus().catch(() => null);
-      setAvatarStatus(refreshedStatus);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo ejecutar la accion de avatar");
-    } finally {
-      setAvatarBusy(null);
     }
   };
 
@@ -272,24 +239,6 @@ export default function AnimationsPage() {
       setAvatarMessage(`Animación ${result.emotion || emotion} ejecutada.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo ejecutar la animacion procedural");
-    } finally {
-      setAvatarBusy(null);
-    }
-  };
-
-  const runCustomAnimation = async () => {
-    setAvatarBusy("custom-play");
-    setAvatarMessage(null);
-    try {
-      const result = await playAvatarFaceAnimation({
-        type: "animation",
-        animationName: selectedAnimationName,
-        speed: selectedSpeed,
-        loop: selectedLoop,
-      });
-      setAvatarMessage(`Animación ${result.animationName || selectedAnimationName} ejecutada.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo ejecutar la animacion");
     } finally {
       setAvatarBusy(null);
     }
@@ -438,130 +387,69 @@ export default function AnimationsPage() {
 
 
 
-          <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr] mb-6">
-            <div className="glass-panel rounded-xl p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <Sparkles size={18} className="text-pink-600 dark:text-pink-400" />
-                <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                  Presets Procedurales
-                </h3>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-                Lanza expresiones rápidas desde el motor de HeadService y verifica la respuesta del avatar.
-              </p>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                {(avatarPresets.length > 0 ? avatarPresets : (avatarStatus?.supportedEmotions || []).map((emotion) => ({
-                  id: emotion,
-                  emotion,
-                  description: `Expresion ${emotion}`,
-                }))).map((preset) => (
-                  <button
-                    key={preset.id}
-                    onClick={() => runProceduralPreset(preset.emotion)}
-                    disabled={!!avatarBusy || !connected}
-                    className="group rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 p-3 text-left hover:border-pink-300 dark:hover:border-pink-500 hover:shadow-lg transition-all disabled:opacity-50"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-slate-800 dark:text-slate-100 capitalize">
-                        {preset.emotion}
-                      </span>
-                      <Play size={14} className="text-pink-500 opacity-70 group-hover:opacity-100" />
-                    </div>
-                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
-                      {preset.description}
-                    </p>
-                  </button>
-                ))}
-              </div>
+          <div className="glass-panel rounded-xl p-4 mb-6">
+            <div className="flex items-center gap-2 mb-3">
+              <Sparkles size={18} className="text-pink-600 dark:text-pink-400" />
+              <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                Expresiones Kawaii
+              </h3>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+              Lanza expresiones en Robbie. Controla la cara kawaii + movimiento de cabeza.
+            </p>
+            <div className="grid grid-cols-3 md:grid-cols-3 gap-3">
+              {KAWAII_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  onClick={() => {
+                    setSelectedEmotion(preset.emotion);
+                    runProceduralPreset(preset.emotion);
+                  }}
+                  disabled={!!avatarBusy || !connected}
+                  className={`group rounded-xl border p-3 text-left transition-all disabled:opacity-50 ${
+                    selectedEmotion === preset.emotion
+                      ? "border-pink-400 dark:border-pink-500 bg-pink-50 dark:bg-pink-900/20 shadow-md"
+                      : "border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 hover:border-pink-300 dark:hover:border-pink-500 hover:shadow-lg"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg">{preset.emoji}</span>
+                    <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                      {preset.label}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                    {preset.description}
+                  </p>
+                </button>
+              ))}
             </div>
 
-            <div className="glass-panel rounded-xl p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <SlidersHorizontal size={18} className="text-pink-600 dark:text-pink-400" />
-                <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                  Control Manual
-                </h3>
-              </div>
-              <div className="space-y-3">
-                <label className="block text-xs text-slate-500 dark:text-slate-400">
-                  Expresion
-                  <input
-                    value={selectedEmotion}
-                    onChange={(e) => setSelectedEmotion(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-800 dark:text-slate-100"
-                    placeholder="happy"
-                  />
-                </label>
-                <label className="block text-xs text-slate-500 dark:text-slate-400">
-                  Animacion
-                  <input
-                    value={selectedAnimationName}
-                    onChange={(e) => setSelectedAnimationName(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-800 dark:text-slate-100"
-                    placeholder="greeting_loop"
-                  />
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block text-xs text-slate-500 dark:text-slate-400">
-                    Velocidad
-                    <input
-                      type="number"
-                      min="0.1"
-                      step="0.1"
-                      value={selectedSpeed}
-                      onChange={(e) => setSelectedSpeed(Number(e.target.value) || 1)}
-                      className="mt-1 w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-800 dark:text-slate-100"
-                    />
-                  </label>
-                  <label className="block text-xs text-slate-500 dark:text-slate-400">
-                    Duracion ms
-                    <input
-                      type="number"
-                      min="0"
-                      step="100"
-                      value={selectedDuration}
-                      onChange={(e) => setSelectedDuration(Number(e.target.value) || 0)}
-                      className="mt-1 w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-800 dark:text-slate-100"
-                    />
-                  </label>
-                </div>
-                <label className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  <input
-                    type="checkbox"
-                    checked={selectedLoop}
-                    onChange={(e) => setSelectedLoop(e.target.checked)}
-                    className="rounded border-slate-300 text-pink-600 focus:ring-pink-500"
-                  />
-                  Repetir animacion
-                </label>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <button
-                    onClick={() => runProceduralPreset(selectedEmotion)}
-                    disabled={!!avatarBusy || !connected}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-blue-600 text-white text-xs hover:bg-blue-700 disabled:opacity-50"
-                  >
-                    {avatarBusy?.startsWith("preset-") && avatarBusy.endsWith(selectedEmotion) ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-                    Expresion
-                  </button>
-                  <button
-                    onClick={runCustomAnimation}
-                    disabled={!!avatarBusy || !connected}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-pink-600 text-white text-xs hover:bg-pink-700 disabled:opacity-50"
-                  >
-                    {avatarBusy === "custom-play" ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
-                    Ejecutar
-                  </button>
-                  <button
-                    onClick={runStopAnimation}
-                    disabled={!!avatarBusy || !connected}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-slate-700 text-white text-xs hover:bg-slate-800 disabled:opacity-50"
-                  >
-                    {avatarBusy === "stop" ? <Loader2 size={14} className="animate-spin" /> : <Square size={14} />}
-                    Detener
-                  </button>
-                </div>
-              </div>
+            <div className="flex items-center gap-3 mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
+              <label className="block text-xs text-slate-500 dark:text-slate-400 flex-1">
+                Duracion (ms)
+                <input
+                  type="number"
+                  min="500"
+                  step="500"
+                  value={selectedDuration}
+                  onChange={(e) => setSelectedDuration(Number(e.target.value) || 3000)}
+                  className="mt-1 w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-800 dark:text-slate-100"
+                />
+              </label>
+              <button
+                onClick={runStopAnimation}
+                disabled={!!avatarBusy || !connected}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-slate-700 text-white text-xs hover:bg-slate-800 disabled:opacity-50 mt-4"
+              >
+                {avatarBusy === "stop" ? <Loader2 size={14} className="animate-spin" /> : <Square size={14} />}
+                Detener
+              </button>
             </div>
+
+            {avatarMessage && (
+              <p className="mt-3 text-xs text-green-600 dark:text-green-400">{avatarMessage}</p>
+            )}
           </div>
 
       {/* Module list */}
