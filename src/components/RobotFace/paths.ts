@@ -1,77 +1,79 @@
 // ═══════════════════════════════════════════════════════════════════════════════
-// KAWAII MASCOT SHAPE LIBRARY — Dasai Mochi Style
+// KAWAII MASCOT SHAPE LIBRARY — v2 "ALIVE" Edition
 //
 // Design rules:
-// • Eyes = solid white pill/capsule blobs (NO pupils, NO iris, NO detail)
-// • Mouth = tiny minimal curves (uwu style)
+// • Eyes = large soft pill/capsule blobs — BOLD presence, NOT small
+// • Mouth = filled mochi-blob shapes with VOLUME — NOT thin strokes
 // • No eyebrows — charm comes from MOTION not detail
 // • All paths in LOCAL coords (centered at 0,0)
-// • Consistent 4-curve structure for smooth Flubber morphing
+// • Consistent closed-path structure for smooth Flubber morphing
+// • ~35% larger than v1 — fills the viewport, commands attention
 //
-// Visual references: Dasai Mochi, Tamagotchi, Sanrio, capsule toys
+// Visual references: Dasai Mochi, companion robots, kawaii AI mascots
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import type { RobotEmotion, EmotionPose } from "./types";
 
 // ─── Eye Paths ───────────────────────────────────────────────────────────────
-// Large pill-shaped solid white blobs. NO internal detail.
-// ~34px wide, ~50px tall at neutral. Shape only — fill is always solid white.
+// Chunky pill-shaped solid white blobs. ~46px wide, ~68px tall at neutral.
+// Bold, squishy, marshmallow-like. BIG PRESENCE on screen.
 
 const EYE = {
-  // Neutral: tall rounded capsule
-  idle:      "M -15 -24 C -15 -34 15 -34 15 -24 L 15 24 C 15 34 -15 34 -15 24 Z",
-  // Happy: true kawaii ^_^ arc — thick upward bridge, flat bottom
-  happy:     "M -20 8 C -20 -12 -8 -16 0 -16 C 8 -16 20 -12 20 8 C 12 5 -12 5 -20 8 Z",
-  // Sad: slightly smaller, droopier, rounder
-  sad:       "M -14 -20 C -14 -30 14 -30 14 -20 L 14 20 C 14 30 -14 30 -14 20 Z",
-  // Thinking: smaller pill (left eye), normal (right eye)
-  thinkingS: "M -12 -18 C -12 -26 12 -26 12 -18 L 12 18 C 12 26 -12 26 -12 18 Z",
-  thinkingL: "M -15 -24 C -15 -34 15 -34 15 -24 L 15 24 C 15 34 -15 34 -15 24 Z",
-  // Listening: slightly wider, alert
-  listening: "M -17 -26 C -17 -36 17 -36 17 -26 L 17 26 C 17 36 -17 36 -17 26 Z",
-  // Speaking: lively engaged capsule — slightly wider, slightly shorter
-  speaking:  "M -16 -22 C -16 -32 16 -32 16 -22 L 16 22 C 16 32 -16 32 -16 22 Z",
-  // Processing: narrow focused
-  processing:"M -12 -22 C -12 -30 12 -30 12 -22 L 12 22 C 12 30 -12 30 -12 22 Z",
-  // Sleeping: relaxed crescent moons — gentle downward arcs (peaceful closed eyes)
-  sleeping:  "M -18 4 C -14 -8 14 -8 18 4 C 12 1 -12 1 -18 4 Z",
-  // Surprised: HUGE cartoon circles — exaggerated shock
-  surprised: "M -26 0 C -26 -28 26 -28 26 0 C 26 28 -26 28 -26 0 Z",
+  // Neutral: tall chunky capsule — confident, alive
+  idle:      "M -21 -33 C -21 -47 21 -47 21 -33 L 21 33 C 21 47 -21 47 -21 33 Z",
+  // Happy: BIG kawaii ^_^ arc — thick joyful bridge, squished bottom
+  happy:     "M -27 10 C -27 -16 -11 -22 0 -22 C 11 -22 27 -16 27 10 C 16 6 -16 6 -27 10 Z",
+  // Sad: droopy, slightly smaller, rounder — puppy eyes
+  sad:       "M -19 -28 C -19 -42 19 -42 19 -28 L 19 28 C 19 42 -19 42 -19 28 Z",
+  // Thinking: asymmetric — left squinted, right normal
+  thinkingS: "M -16 -24 C -16 -36 16 -36 16 -24 L 16 24 C 16 36 -16 36 -16 24 Z",
+  thinkingL: "M -21 -33 C -21 -47 21 -47 21 -33 L 21 33 C 21 47 -21 47 -21 33 Z",
+  // Listening: wide alert capsules — attentive, slightly taller
+  listening: "M -23 -36 C -23 -50 23 -50 23 -36 L 23 36 C 23 50 -23 50 -23 36 Z",
+  // Speaking: lively engaged — slightly squished, energetic
+  speaking:  "M -22 -30 C -22 -44 22 -44 22 -30 L 22 30 C 22 44 -22 44 -22 30 Z",
+  // Processing: narrow focused — concentrated scan
+  processing:"M -16 -30 C -16 -42 16 -42 16 -30 L 16 30 C 16 42 -16 42 -16 30 Z",
+  // Sleeping: relaxed crescent moons — soft peaceful arcs, thicker than v1
+  sleeping:  "M -24 5 C -19 -12 19 -12 24 5 C 16 1 -16 1 -24 5 Z",
+  // Surprised: HUGE cartoon circles — maximum shock
+  surprised: "M -35 0 C -35 -38 35 -38 35 0 C 35 38 -35 38 -35 0 Z",
 };
 
-// Blink shape: flat squished slit (same for all emotions)
-export const EYE_BLINK = "M -16 -2 C -16 -5 16 -5 16 -2 L 16 2 C 16 5 -16 5 -16 2 Z";
+// Blink shape: wider soft slit
+export const EYE_BLINK = "M -22 -3 C -22 -7 22 -7 22 -3 L 22 3 C 22 7 -22 7 -22 3 Z";
 
 // ─── Mouth Paths ─────────────────────────────────────────────────────────────
-// TINY. Max ~20px wide. Simple cute curves. All closed for Flubber.
+// FILLED mochi-blob shapes. Soft, rounded, squishy, marshmallow-like.
+// ~35% larger than v1. VOLUME and THICKNESS — visible from across the room.
 
 const MOUTH = {
-  // Tiny gentle smile
-  idle:       "M -10 0 C -6 0 6 0 10 0 C 6 6 -6 6 -10 0 Z",
-  // Happy: big uwu "w" mouth — pronounced cat mouth
-  happy:      "M -16 -1 C -10 -1 -5 5 0 5 C 5 5 10 -1 16 -1 C 12 9 -12 9 -16 -1 Z",
-  // Tiny sad frown
-  sad:        "M -9 3 C -5 3 5 3 9 3 C 5 -3 -5 -3 -9 3 Z",
-  // Thinking: tiny offset squiggle
-  thinking:   "M -8 1 C -4 -2 4 2 8 -1 C 5 4 -5 5 -8 1 Z",
-  // Listening: small neutral open
-  listening:  "M -8 0 C -4 -1 4 -1 8 0 C 4 4 -4 4 -8 0 Z",
-  // Speaking: cute dynamic open — speech layer oscillates
-  speaking:   "M -11 -2 C -6 -6 6 -6 11 -2 C 6 6 -6 6 -11 -2 Z",
-  // Processing: tiny dot
-  processing: "M -5 0 C -5 -3 5 -3 5 0 C 5 3 -5 3 -5 0 Z",
+  // Soft rounded capsule smile — gentle curve with blob thickness
+  idle:       "M -14 -3 C -14 -7 -8 -9 0 -9 C 8 -9 14 -7 14 -3 C 14 3 8 8 0 8 C -8 8 -14 3 -14 -3 Z",
+  // Happy: chunky wide gummy grin — BIG rounded blob smile
+  happy:      "M -22 -4 C -22 -10 -11 -12 0 -12 C 11 -12 22 -10 22 -4 C 22 6 14 14 0 14 C -14 14 -22 6 -22 -4 Z",
+  // Sad: soft downward pout blob — still cute and rounded
+  sad:        "M -11 -4 C -11 -7 -6 -7 0 -7 C 6 -7 11 -7 11 -4 C 11 0 6 5 0 5 C -6 5 -11 0 -11 -4 Z",
+  // Thinking: offset squishy blob — asymmetric wobble
+  thinking:   "M -10 -3 C -10 -7 -4 -8 2 -8 C 7 -7 11 -6 11 -3 C 11 3 6 7 0 6 C -6 7 -10 3 -10 -3 Z",
+  // Listening: rounded neutral blob — soft attentive
+  listening:  "M -11 -4 C -11 -8 -6 -10 0 -10 C 6 -10 11 -8 11 -4 C 11 2 6 6 0 6 C -6 6 -11 2 -11 -4 Z",
+  // Speaking: bouncy open blob — dynamic rounded capsule
+  speaking:   "M -15 -5 C -15 -11 -7 -14 0 -14 C 7 -14 15 -11 15 -5 C 15 4 8 11 0 11 C -8 11 -15 4 -15 -5 Z",
+  // Processing: small round mochi dot
+  processing: "M -7 -4 C -7 -8 7 -8 7 -4 C 7 2 4 6 0 6 C -4 6 -7 2 -7 -4 Z",
   // Sleeping: tiny peaceful bubble
-  sleeping:   "M -5 0 C -5 -4 5 -4 5 0 C 5 4 -5 4 -5 0 Z",
-  // Surprised: round "o" — slightly bigger for cartoon shock
-  surprised:  "M -9 0 C -9 -9 9 -9 9 0 C 9 9 -9 9 -9 0 Z",
+  sleeping:   "M -7 -4 C -7 -8 7 -8 7 -4 C 7 3 4 7 0 7 C -4 7 -7 3 -7 -4 Z",
+  // Surprised: big round "O" — exaggerated cartoon shock
+  surprised:  "M -14 -6 C -14 -14 14 -14 14 -6 C 14 6 8 14 0 14 C -8 14 -14 6 -14 -6 Z",
 };
 
-// Speaking oscillation targets — cute open/close
-export const MOUTH_SPEAK_OPEN = "M -13 -4 C -7 -10 7 -10 13 -4 C 7 8 -7 8 -13 -4 Z";
-export const MOUTH_SPEAK_CLOSED = "M -8 0 C -4 -2 4 -2 8 0 C 4 4 -4 4 -8 0 Z";
+// Speaking oscillation targets — chunky open/close blob
+export const MOUTH_SPEAK_OPEN = "M -19 -7 C -19 -16 -8 -19 0 -19 C 8 -19 19 -16 19 -7 C 19 7 11 16 0 16 C -11 16 -19 7 -19 -7 Z";
+export const MOUTH_SPEAK_CLOSED = "M -10 -3 C -10 -6 10 -6 10 -3 C 10 2 6 4 0 4 C -6 4 -10 2 -10 -3 Z";
 
 // ─── Blush mark (optional decorative) ────────────────────────────────────────
-export const BLUSH_DOT = "M -4 0 C -4 -3 4 -3 4 0 C 4 3 -4 3 -4 0 Z";
+export const BLUSH_DOT = "M -5 0 C -5 -4 5 -4 5 0 C 5 4 -5 4 -5 0 Z";
 
 // ─── Emotion Poses ───────────────────────────────────────────────────────────
 // browL/browR kept as tiny invisible shapes (unused visually but keeps type compat)
@@ -88,7 +90,7 @@ export const EMOTION_POSES: Record<RobotEmotion, EmotionPose> = {
     browOffsetY: 0,
     headTilt: 0,
     headNod: 0,
-    glowIntensity: 0.45,
+    glowIntensity: 0.5,
     breathAmp: 1,
   },
   happy: {
@@ -99,10 +101,10 @@ export const EMOTION_POSES: Record<RobotEmotion, EmotionPose> = {
     lidL: 0, lidR: 0,
     pupilScale: 0,
     browOffsetY: 0,
-    headTilt: 2,
-    headNod: -4,
-    glowIntensity: 0.8,
-    breathAmp: 1.4,
+    headTilt: 3,
+    headNod: -6,
+    glowIntensity: 0.9,
+    breathAmp: 1.6,
   },
   sad: {
     eyeL: EYE.sad,
@@ -112,10 +114,10 @@ export const EMOTION_POSES: Record<RobotEmotion, EmotionPose> = {
     lidL: 0, lidR: 0,
     pupilScale: 0,
     browOffsetY: 0,
-    headTilt: -3,
-    headNod: 5,
-    glowIntensity: 0.25,
-    breathAmp: 0.7,
+    headTilt: -4,
+    headNod: 7,
+    glowIntensity: 0.2,
+    breathAmp: 0.6,
   },
   thinking: {
     eyeL: EYE.thinkingS,
@@ -125,10 +127,10 @@ export const EMOTION_POSES: Record<RobotEmotion, EmotionPose> = {
     lidL: 0, lidR: 0,
     pupilScale: 0,
     browOffsetY: 0,
-    headTilt: 5,
-    headNod: -1,
-    glowIntensity: 0.5,
-    breathAmp: 0.8,
+    headTilt: 7,
+    headNod: -2,
+    glowIntensity: 0.55,
+    breathAmp: 0.7,
   },
   listening: {
     eyeL: EYE.listening,
@@ -140,8 +142,8 @@ export const EMOTION_POSES: Record<RobotEmotion, EmotionPose> = {
     browOffsetY: 0,
     headTilt: 0,
     headNod: 0,
-    glowIntensity: 0.6,
-    breathAmp: 0.9,
+    glowIntensity: 0.65,
+    breathAmp: 1.0,
   },
   speaking: {
     eyeL: EYE.speaking,
@@ -152,9 +154,9 @@ export const EMOTION_POSES: Record<RobotEmotion, EmotionPose> = {
     pupilScale: 0,
     browOffsetY: 0,
     headTilt: 1,
-    headNod: -1,
-    glowIntensity: 0.65,
-    breathAmp: 1.1,
+    headNod: -2,
+    glowIntensity: 0.7,
+    breathAmp: 1.2,
   },
   processing: {
     eyeL: EYE.processing,
@@ -166,8 +168,8 @@ export const EMOTION_POSES: Record<RobotEmotion, EmotionPose> = {
     browOffsetY: 0,
     headTilt: 0,
     headNod: 0,
-    glowIntensity: 0.55,
-    breathAmp: 0.6,
+    glowIntensity: 0.6,
+    breathAmp: 0.5,
   },
   sleeping: {
     eyeL: EYE.sleeping,
@@ -177,10 +179,10 @@ export const EMOTION_POSES: Record<RobotEmotion, EmotionPose> = {
     lidL: 0, lidR: 0,
     pupilScale: 0,
     browOffsetY: 0,
-    headTilt: -3,
-    headNod: 8,
-    glowIntensity: 0.15,
-    breathAmp: 1.8,
+    headTilt: -4,
+    headNod: 10,
+    glowIntensity: 0.12,
+    breathAmp: 2.2,
   },
   surprised: {
     eyeL: EYE.surprised,
@@ -191,8 +193,8 @@ export const EMOTION_POSES: Record<RobotEmotion, EmotionPose> = {
     pupilScale: 0,
     browOffsetY: 0,
     headTilt: 0,
-    headNod: -6,
-    glowIntensity: 0.9,
-    breathAmp: 0.4,
+    headNod: -8,
+    glowIntensity: 1.0,
+    breathAmp: 0.3,
   },
 };

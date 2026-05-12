@@ -15,19 +15,21 @@ import { EMOTION_POSES, EYE_BLINK, MOUTH_SPEAK_OPEN } from "./paths";
 import { sampleNoise, type MotionNoise } from "./noise";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// KAWAII MASCOT — Dasai Mochi Style Animation Engine
+// KAWAII MASCOT — v2 "ALIVE" Animation Engine
 //
-// Design:  Ultra-minimal. Solid white pill eyes. Tiny cute mouth. No detail.
-// Charm:   Comes from MOTION — bounce, squash, elastic timing, wobble.
-// Feel:    Tiny animated dashboard companion / capsule toy mascot.
+// Design:  Bold presence. Large expressive eyes. Filled mochi-blob mouth.
+// Charm:   ALIVE motion — elastic, organic, never still. Soul in every frame.
+// Feel:    Premium companion robot / sci-fi kawaii mascot.
 //
 // Layers (all additive):
-// 1. SHAPE — Flubber morphs between kawaii poses
-// 2. NOISE — Gentle organic wobble (never perfectly still)
-// 3. FLOAT — Soft bouncy idle bob (mascot floating energy)
-// 4. BOUNCE — Squash/stretch on transitions (Disney principles)
-// 5. BLINK — Cute quick squish blinks
-// 6. SPEAK — Tiny mouth oscillation
+// 1. SHAPE — Flubber morphs between expressive kawaii poses
+// 2. NOISE — Visible organic wobble (always alive, never static)
+// 3. FLOAT — Multi-layered bouncy bob (breath + drift + float)
+// 4. BOUNCE — Juicy squash/stretch on transitions (Disney principles)
+// 5. BLINK — Cute quick squish blinks with winks + double blinks
+// 6. SPEAK — Expressive mouth oscillation with body bounce
+// 7. ANTIC — Randomized idle curiosity reactions
+// 8. GLOW  — OLED ambient bloom that responds to emotion
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function clamp(v: number, lo: number, hi: number) {
@@ -44,11 +46,11 @@ function createMorph(from: string, to: string): MorphFn {
   return interpolate(from, to, { maxSegmentLength: 6 });
 }
 
-// ─── Kawaii Face Anchors (chibi proportions: features close together) ─────────
+// ─── Face Anchors (v2 wider, bolder, more presence) ─────────────────────────
 const ANCHORS = {
-  eyeL: { x: 162, y: 125 },
-  eyeR: { x: 238, y: 125 },
-  mouth: { x: 200, y: 176 },
+  eyeL: { x: 138, y: 122 },
+  eyeR: { x: 262, y: 122 },
+  mouth: { x: 200, y: 200 },
 };
 
 const randomBetween = (min: number, max: number) => min + Math.random() * (max - min);
@@ -288,19 +290,19 @@ export function RobotFace({
     return () => { blinkTimeout.current?.kill(); };
   }, [emotion, scheduleBlink]);
 
-  // ─── SPEAKING (tiny cute mouth bounce) ─────────────────────────────────
+  // ─── SPEAKING (expressive bouncy mouth) ────────────────────────────────
   useEffect(() => {
     const onSpeak = () => {
       if (!speakingRef.current || !speakMorphRef.current) return;
-      speakPhase.current += 0.07;
+      speakPhase.current += 0.08;
       const t = speakPhase.current;
-      const wave = 0.36 + Math.sin(t * 4.6) * 0.34 + Math.sin(t * 9.2) * 0.16 + Math.random() * 0.05;
+      const wave = 0.38 + Math.sin(t * 4.6) * 0.36 + Math.sin(t * 9.2) * 0.18 + Math.sin(t * 14) * 0.06 + Math.random() * 0.06;
       const level = clamp(wave, 0, 1);
       const s = stateRef.current;
-      s.mouth = speakMorphRef.current.open(level * 0.78);
-      s.mouthY = Math.sin(t * 4.6) * 1.8;
-      s.squashX = 1 + level * 0.025;
-      s.squashY = 1 - level * 0.018;
+      s.mouth = speakMorphRef.current.open(level * 0.85);
+      s.mouthY = Math.sin(t * 4.6) * 2.8 + Math.sin(t * 7.1) * 0.8;
+      s.squashX = 1 + level * 0.035;
+      s.squashY = 1 - level * 0.025;
     };
     gsap.ticker.add(onSpeak);
     return () => gsap.ticker.remove(onSpeak);
@@ -332,7 +334,7 @@ export function RobotFace({
   const scheduleAntic = useCallback(() => {
     anticTimeout.current?.kill();
 
-    anticTimeout.current = gsap.delayedCall(randomBetween(4.5, 9.5), () => {
+    anticTimeout.current = gsap.delayedCall(randomBetween(3.0, 7.0), () => {
       if (speakingRef.current || emotionRef.current === "sleeping") {
         scheduleAntic();
         return;
@@ -345,59 +347,77 @@ export function RobotFace({
         onComplete() { scheduleAntic(); },
       });
 
-      if (reaction < 0.34) {
+      if (reaction < 0.28) {
+        // Bounce squash — bigger and juicier
         tl.to(s, {
-          squashX: 1.14,
-          squashY: 0.86,
-          eyeLX: -3 * direction,
-          eyeRX: -3 * direction,
-          duration: 0.08,
+          squashX: 1.18,
+          squashY: 0.82,
+          eyeLX: -4 * direction,
+          eyeRX: -4 * direction,
+          duration: 0.09,
           ease: "power2.in",
         }).to(s, {
-          squashX: 0.92,
-          squashY: 1.12,
-          headNod: targetPoseRef.current.headNod - 8,
-          duration: 0.16,
-          ease: "back.out(3.2)",
+          squashX: 0.88,
+          squashY: 1.16,
+          headNod: targetPoseRef.current.headNod - 10,
+          duration: 0.18,
+          ease: "back.out(3.5)",
         }).to(s, {
           squashX: 1,
           squashY: 1,
           eyeLX: 0,
           eyeRX: 0,
           headNod: targetPoseRef.current.headNod,
-          duration: 0.42,
-          ease: "elastic.out(1.1, 0.38)",
+          duration: 0.5,
+          ease: "elastic.out(1.2, 0.35)",
         });
-      } else if (reaction < 0.68) {
+      } else if (reaction < 0.52) {
+        // Look around — wider eye sweep
         tl.to(s, {
-          eyeLX: 6 * direction,
-          eyeRX: 6 * direction,
-          mouthY: -2,
-          duration: 0.18,
-          ease: "back.out(2)",
-        }).to({}, { duration: randomBetween(0.22, 0.55) })
+          eyeLX: 8 * direction,
+          eyeRX: 8 * direction,
+          mouthY: -3,
+          headTilt: targetPoseRef.current.headTilt + 4 * direction,
+          duration: 0.2,
+          ease: "back.out(2.2)",
+        }).to({}, { duration: randomBetween(0.3, 0.7) })
           .to(s, {
             eyeLX: 0,
             eyeRX: 0,
             mouthY: 0,
-            duration: 0.38,
-            ease: "elastic.out(1, 0.45)",
+            headTilt: targetPoseRef.current.headTilt,
+            duration: 0.42,
+            ease: "elastic.out(1, 0.42)",
           });
-      } else {
+      } else if (reaction < 0.76) {
+        // Head tilt curiosity — bigger swing
         tl.to(s, {
-          headTilt: targetPoseRef.current.headTilt + 7 * direction,
-          screenFlash: 0.42,
-          squashX: 0.94,
-          squashY: 1.08,
-          duration: 0.1,
+          headTilt: targetPoseRef.current.headTilt + 10 * direction,
+          screenFlash: 0.5,
+          squashX: 0.92,
+          squashY: 1.1,
+          duration: 0.12,
           ease: "power2.out",
         }).to(s, {
-          headTilt: targetPoseRef.current.headTilt - 3 * direction,
+          headTilt: targetPoseRef.current.headTilt - 4 * direction,
           screenFlash: 0,
           squashX: 1,
           squashY: 1,
-          duration: 0.48,
-          ease: "elastic.out(1.35, 0.35)",
+          duration: 0.55,
+          ease: "elastic.out(1.4, 0.32)",
+        });
+      } else {
+        // Micro eye scale pulse — subtle "noticing something"
+        tl.to(s, {
+          eyeScaleL: 1.12,
+          eyeScaleR: 1.12,
+          duration: 0.08,
+          ease: "power2.out",
+        }).to(s, {
+          eyeScaleL: 1,
+          eyeScaleR: 1,
+          duration: 0.35,
+          ease: "elastic.out(1.2, 0.4)",
         });
       }
     });
@@ -425,26 +445,26 @@ export function RobotFace({
   const t = timeRef.current;
   const e = energyRef.current;
 
-  // Gentle noise (mascot wobble)
-  const noise: MotionNoise = sampleNoise(t, e * 0.6);
+  // Organic noise — always visibly alive
+  const noise: MotionNoise = sampleNoise(t, e * 0.8);
 
-  // Cute floating bob (bouncy sine)
-  const floatY = Math.sin(t * 1.6) * 3.5 + Math.sin(t * 2.3) * 1.5;
-  const floatTilt = Math.sin(t * 1.1) * 0.8;
+  // Alive floating bob — bigger, more visible, multi-layered
+  const floatY = Math.sin(t * 1.4) * 5.5 + Math.sin(t * 2.1) * 2.5 + Math.sin(t * 3.3) * 1.0;
+  const floatTilt = Math.sin(t * 0.9) * 1.2 + Math.sin(t * 1.7) * 0.5;
   const breathAmp = targetPoseRef.current.breathAmp ?? 1;
 
-  // Speaking micro-nod (tiny bouncy head movement when talking)
-  const speakNod = speakingRef.current ? Math.sin(t * 5.5) * 1.2 + Math.sin(t * 8.3) * 0.6 : 0;
+  // Speaking nod — bouncier, more energetic
+  const speakNod = speakingRef.current ? Math.sin(t * 5.5) * 2.0 + Math.sin(t * 8.3) * 1.0 + Math.sin(t * 12) * 0.4 : 0;
 
-  // Tracking offset (moves whole face slightly toward pointer)
+  // Tracking offset
   const ptr = pointerRef.current;
-  const trackX = (tracking ? ptr.x * 8 : 0) + noise.headX * 0.5;
-  const trackY = (tracking ? ptr.y * 4 : 0);
+  const trackX = (tracking ? ptr.x * 10 : 0) + noise.headX * 0.6;
+  const trackY = (tracking ? ptr.y * 5 : 0);
 
-  // Composite transform
-  const headX = trackX + noise.headX * 0.4;
-  const headY = s.headNod + floatY * breathAmp * 0.55 + noise.headY * 0.4 + trackY + speakNod;
-  const headTilt = s.headTilt + floatTilt + noise.headTilt * 0.5;
+  // Composite transform — bigger amplitudes for alive feeling
+  const headX = trackX + noise.headX * 0.6;
+  const headY = s.headNod + floatY * breathAmp * 0.65 + noise.headY * 0.6 + trackY + speakNod;
+  const headTilt = s.headTilt + floatTilt + noise.headTilt * 0.7;
   const headScaleX = s.squashX;
   const headScaleY = s.squashY;
 
@@ -465,20 +485,35 @@ export function RobotFace({
     >
       <svg viewBox={FACE.viewBox} className="robot-face-svg" role="img" aria-label="ROBBIE kawaii mascot">
         <defs>
-          {/* Subtle soft glow for eye warmth */}
-          <filter id="rf-eyeGlow" x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="3" result="b" />
+          {/* Warm glow for eyes — larger halo */}
+          <filter id="rf-eyeGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="4.5" result="b" />
             <feMerge>
               <feMergeNode in="b" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
+          {/* Soft mochi glow for mouth blob */}
+          <filter id="rf-mouthGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.5" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          {/* Ambient face glow — OLED bloom */}
+          <radialGradient id="rf-ambientGlow" cx="50%" cy="45%" r="50%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity={0.04 + s.glowIntensity * 0.03} />
+            <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+          </radialGradient>
         </defs>
 
-        {/* Clean dark background — no glow, no gradient */}
+        {/* Dark premium background */}
         <rect width="400" height="300" rx="40" fill="#05090a" />
-        <rect width="400" height="300" rx="40" fill="#ffffff" opacity={0.015 + s.screenFlash * 0.08} />
-        <rect width="400" height="300" rx="40" fill="none" stroke="#ffffff" strokeOpacity="0.035" strokeWidth="2" />
+        <rect width="400" height="300" rx="40" fill="#ffffff" opacity={0.012 + s.screenFlash * 0.1} />
+        <rect width="400" height="300" rx="40" fill="none" stroke="#ffffff" strokeOpacity="0.04" strokeWidth="1.5" />
+        {/* Ambient OLED glow behind face */}
+        <ellipse cx={200} cy={145} rx={160} ry={110} fill="url(#rf-ambientGlow)" />
 
         {/* ── Face group ──────────────────────────────────────────── */}
         <g transform={headTransform}>
@@ -493,23 +528,20 @@ export function RobotFace({
             <path d={s.eyeR} fill="#ffffff" />
           </g>
 
-          {/* ── MOUTH — tiny cute shape ─────────────────────────────── */}
-          <g transform={`translate(${ANCHORS.mouth.x}, ${ANCHORS.mouth.y + s.mouthY})`}>
+          {/* ── MOUTH — filled mochi blob ────────────────────────────── */}
+          <g transform={`translate(${ANCHORS.mouth.x}, ${ANCHORS.mouth.y + s.mouthY})`} filter="url(#rf-mouthGlow)">
             <path
               d={s.mouth}
-              fill="none"
-              stroke="#ffffff"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              fill="#ffffff"
+              opacity={0.95}
             />
           </g>
 
-          {/* ── Blush marks ──────────────────────────────────────────── */}
+          {/* ── Blush marks — bigger, softer ─────────────────────────── */}
           {(emotion === "happy" || emotion === "speaking" || emotion === "listening") && (
-            <g opacity={emotion === "happy" ? 0.35 : 0.2}>
-              <ellipse cx={ANCHORS.eyeL.x - 6} cy={ANCHORS.eyeL.y + 22} rx="9" ry="5" fill="#ff8ab5" />
-              <ellipse cx={ANCHORS.eyeR.x + 6} cy={ANCHORS.eyeR.y + 22} rx="9" ry="5" fill="#ff8ab5" />
+            <g opacity={emotion === "happy" ? 0.4 : 0.22}>
+              <ellipse cx={ANCHORS.eyeL.x - 4} cy={ANCHORS.eyeL.y + 32} rx={13} ry={7} fill="#ff8ab5" />
+              <ellipse cx={ANCHORS.eyeR.x + 4} cy={ANCHORS.eyeR.y + 32} rx={13} ry={7} fill="#ff8ab5" />
             </g>
           )}
 
@@ -534,75 +566,81 @@ export function RobotFace({
 // ─── Kawaii Decorations ──────────────────────────────────────────────────────
 
 function HappySparkles({ time }: { time: number }) {
-  // Tiny animated sparkles around the face
   const s1 = Math.sin(time * 3) * 0.4 + 0.6;
   const s2 = Math.sin(time * 3 + 2) * 0.4 + 0.6;
   const s3 = Math.sin(time * 2.5 + 1) * 0.4 + 0.6;
-  const y1 = Math.sin(time * 2) * 3;
-  const y2 = Math.sin(time * 2.3 + 1) * 3;
+  const s4 = Math.sin(time * 2.8 + 3) * 0.4 + 0.6;
+  const y1 = Math.sin(time * 2) * 4;
+  const y2 = Math.sin(time * 2.3 + 1) * 4;
+  const y3 = Math.sin(time * 1.8 + 2) * 3;
 
   return (
-    <g opacity={0.7}>
-      {/* Star-cross sparkles */}
-      <g transform={`translate(${ANCHORS.eyeR.x + 32}, ${ANCHORS.eyeL.y - 18 + y1}) scale(${s1})`}>
-        <line x1="-4" y1="0" x2="4" y2="0" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
-        <line x1="0" y1="-4" x2="0" y2="4" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
+    <g opacity={0.75}>
+      <g transform={`translate(${ANCHORS.eyeR.x + 38}, ${ANCHORS.eyeL.y - 24 + y1}) scale(${s1})`}>
+        <line x1="-6" y1="0" x2="6" y2="0" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+        <line x1="0" y1="-6" x2="0" y2="6" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
       </g>
-      <g transform={`translate(${ANCHORS.eyeL.x - 28}, ${ANCHORS.eyeL.y - 10 + y2}) scale(${s2})`}>
-        <line x1="-3" y1="0" x2="3" y2="0" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
-        <line x1="0" y1="-3" x2="0" y2="3" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
+      <g transform={`translate(${ANCHORS.eyeL.x - 36}, ${ANCHORS.eyeL.y - 14 + y2}) scale(${s2})`}>
+        <line x1="-4.5" y1="0" x2="4.5" y2="0" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
+        <line x1="0" y1="-4.5" x2="0" y2="4.5" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
       </g>
-      <g transform={`translate(${ANCHORS.eyeR.x + 18}, ${ANCHORS.mouth.y + 6}) scale(${s3})`}>
-        <line x1="-2.5" y1="0" x2="2.5" y2="0" stroke="#ffffff" strokeWidth="1" strokeLinecap="round" />
-        <line x1="0" y1="-2.5" x2="0" y2="2.5" stroke="#ffffff" strokeWidth="1" strokeLinecap="round" />
+      <g transform={`translate(${ANCHORS.eyeR.x + 22}, ${ANCHORS.mouth.y + 8 + y3}) scale(${s3})`}>
+        <line x1="-3.5" y1="0" x2="3.5" y2="0" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
+        <line x1="0" y1="-3.5" x2="0" y2="3.5" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
+      </g>
+      <g transform={`translate(${ANCHORS.eyeL.x - 20}, ${ANCHORS.mouth.y - 10}) scale(${s4})`}>
+        <line x1="-3" y1="0" x2="3" y2="0" stroke="#ffffff" strokeWidth="1" strokeLinecap="round" />
+        <line x1="0" y1="-3" x2="0" y2="3" stroke="#ffffff" strokeWidth="1" strokeLinecap="round" />
       </g>
     </g>
   );
 }
 
 function SleepingZz({ time }: { time: number }) {
-  // Animated floating "Z z z" — drifting upward and fading
-  const cycle = (time * 0.6) % 3; // 0-3 repeating
-  const z1y = -cycle * 14;
+  const cycle = (time * 0.5) % 3;
+  const z1y = -cycle * 18;
   const z1o = Math.max(0, 1 - cycle * 0.35);
-  const z2y = -((cycle + 1) % 3) * 14;
+  const z2y = -((cycle + 1) % 3) * 18;
   const z2o = Math.max(0, 1 - ((cycle + 1) % 3) * 0.35);
-  const z3y = -((cycle + 2) % 3) * 14;
+  const z3y = -((cycle + 2) % 3) * 18;
   const z3o = Math.max(0, 1 - ((cycle + 2) % 3) * 0.35);
+  const wobble = Math.sin(time * 1.5) * 2;
 
   return (
-    <g transform={`translate(${ANCHORS.eyeR.x + 28}, ${ANCHORS.eyeR.y - 12})`}>
-      <text x={0}  y={z1y}      fill="#ffffff" opacity={z1o * 0.7} fontSize="14" fontWeight="bold" fontFamily="sans-serif">Z</text>
-      <text x={10} y={z2y - 4}  fill="#ffffff" opacity={z2o * 0.5} fontSize="11" fontWeight="bold" fontFamily="sans-serif">z</text>
-      <text x={18} y={z3y - 8}  fill="#ffffff" opacity={z3o * 0.35} fontSize="9"  fontWeight="bold" fontFamily="sans-serif">z</text>
+    <g transform={`translate(${ANCHORS.eyeR.x + 36}, ${ANCHORS.eyeR.y - 16})`}>
+      <text x={wobble}       y={z1y}      fill="#ffffff" opacity={z1o * 0.75} fontSize="18" fontWeight="bold" fontFamily="sans-serif">Z</text>
+      <text x={12 + wobble}  y={z2y - 5}  fill="#ffffff" opacity={z2o * 0.55} fontSize="14" fontWeight="bold" fontFamily="sans-serif">z</text>
+      <text x={22 + wobble}  y={z3y - 10} fill="#ffffff" opacity={z3o * 0.4}  fontSize="11" fontWeight="bold" fontFamily="sans-serif">z</text>
     </g>
   );
 }
 
 function SurprisedBurst({ time }: { time: number }) {
-  // Tiny shock lines radiating outward — anime style
   const pulse = 0.7 + Math.sin(time * 6) * 0.3;
+  const expand = 1 + Math.sin(time * 8) * 0.08;
 
   return (
-    <g opacity={pulse * 0.5}>
-      {/* Short lines radiating from above head */}
-      <line x1={ANCHORS.eyeL.x - 16} y1={ANCHORS.eyeL.y - 42} x2={ANCHORS.eyeL.x - 22} y2={ANCHORS.eyeL.y - 52} stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
-      <line x1={200} y1={ANCHORS.eyeL.y - 48} x2={200} y2={ANCHORS.eyeL.y - 58} stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
-      <line x1={ANCHORS.eyeR.x + 16} y1={ANCHORS.eyeR.y - 42} x2={ANCHORS.eyeR.x + 22} y2={ANCHORS.eyeR.y - 52} stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
+    <g opacity={pulse * 0.6} transform={`scale(${expand})`} style={{ transformOrigin: "200px 100px" }}>
+      <line x1={ANCHORS.eyeL.x - 12} y1={ANCHORS.eyeL.y - 52} x2={ANCHORS.eyeL.x - 20} y2={ANCHORS.eyeL.y - 66} stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+      <line x1={200} y1={ANCHORS.eyeL.y - 58} x2={200} y2={ANCHORS.eyeL.y - 72} stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+      <line x1={ANCHORS.eyeR.x + 12} y1={ANCHORS.eyeR.y - 52} x2={ANCHORS.eyeR.x + 20} y2={ANCHORS.eyeR.y - 66} stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+      <line x1={ANCHORS.eyeL.x + 10} y1={ANCHORS.eyeL.y - 48} x2={ANCHORS.eyeL.x + 6} y2={ANCHORS.eyeL.y - 60} stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
+      <line x1={ANCHORS.eyeR.x - 10} y1={ANCHORS.eyeR.y - 48} x2={ANCHORS.eyeR.x - 6} y2={ANCHORS.eyeR.y - 60} stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
     </g>
   );
 }
 
 function ProcessingDots({ time }: { time: number }) {
-  const y1 = Math.sin(time * 5) * 5;
-  const y2 = Math.sin(time * 5 + 1.3) * 5;
-  const y3 = Math.sin(time * 5 + 2.6) * 5;
+  const y1 = Math.sin(time * 5) * 6;
+  const y2 = Math.sin(time * 5 + 1.3) * 6;
+  const y3 = Math.sin(time * 5 + 2.6) * 6;
+  const scanX = Math.sin(time * 2.5) * 8;
 
   return (
-    <g transform={`translate(${ANCHORS.mouth.x}, ${ANCHORS.mouth.y + 20})`}>
-      <circle cx={-12} cy={y1} r="3" fill="#ffffff" opacity={0.4 + Math.sin(time * 5) * 0.3} />
-      <circle cx={0}   cy={y2} r="3" fill="#ffffff" opacity={0.4 + Math.sin(time * 5 + 1.3) * 0.3} />
-      <circle cx={12}  cy={y3} r="3" fill="#ffffff" opacity={0.4 + Math.sin(time * 5 + 2.6) * 0.3} />
+    <g transform={`translate(${ANCHORS.mouth.x + scanX}, ${ANCHORS.mouth.y + 24})`}>
+      <circle cx={-16} cy={y1} r="4" fill="#ffffff" opacity={0.45 + Math.sin(time * 5) * 0.35} />
+      <circle cx={0}   cy={y2} r="4" fill="#ffffff" opacity={0.45 + Math.sin(time * 5 + 1.3) * 0.35} />
+      <circle cx={16}  cy={y3} r="4" fill="#ffffff" opacity={0.45 + Math.sin(time * 5 + 2.6) * 0.35} />
     </g>
   );
 }
