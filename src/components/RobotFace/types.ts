@@ -56,19 +56,19 @@ export const FACE = {
   cx: 200,
   cy: 150,
 
-  // Eye socket centers — wider apart for bigger face presence
-  eyeL: { cx: 138, cy: 122 },
-  eyeR: { cx: 262, cy: 122 },
+  // Eye socket centers — close together for compact Dasai Mochi face
+  eyeL: { cx: 145, cy: 118 },
+  eyeR: { cx: 255, cy: 118 },
 
-  // Eyebrow centers
-  browL: { cx: 138, cy: 78 },
-  browR: { cx: 262, cy: 78 },
+  // Eyebrow centers (unused — kept for compat)
+  browL: { cx: 145, cy: 76 },
+  browR: { cx: 255, cy: 76 },
 
-  // Mouth center — slightly lower for proportional spacing
-  mouth: { cx: 200, cy: 200 },
+  // Mouth center — slightly higher for tight mascot composition
+  mouth: { cx: 200, cy: 185 },
 
-  // Glow — wider to match bigger face
-  glow: { cx: 200, cy: 135, rx: 175, ry: 100 },
+  // Glow — warm halo behind compact face
+  glow: { cx: 200, cy: 132, rx: 165, ry: 100 },
 } as const;
 
 // ─── Transition Timing ───────────────────────────────────────────────────────
@@ -85,40 +85,40 @@ export interface TransitionTiming {
   overshootAmount: number;
 }
 
-// v2 ALIVE timing: BIGGER bounce, JUICIER squash, MORE overshoot.
-// Charm through exaggerated motion — every transition feels ALIVE.
+// v3 MOCHI timing: Jelly-like squash/stretch. Exaggerated overshoot.
+// Everything feels soft, squishy, toy-like — Dasai Mochi energy.
 export const TRANSITION_TIMING: Record<string, TransitionTiming> = {
   bouncy: {
-    anticipation: 0.07,
-    action: 0.24,
-    overshoot: 0.18,
-    settle: 0.35,
-    squashAmount: 0.16,
-    overshootAmount: 0.24,
+    anticipation: 0.06,
+    action: 0.22,
+    overshoot: 0.2,
+    settle: 0.4,
+    squashAmount: 0.22,
+    overshootAmount: 0.3,
   },
   poppy: {
-    anticipation: 0.05,
-    action: 0.16,
-    overshoot: 0.14,
-    settle: 0.24,
-    squashAmount: 0.2,
-    overshootAmount: 0.28,
+    anticipation: 0.04,
+    action: 0.14,
+    overshoot: 0.16,
+    settle: 0.28,
+    squashAmount: 0.26,
+    overshootAmount: 0.34,
   },
   soft: {
-    anticipation: 0.09,
-    action: 0.38,
-    overshoot: 0.2,
-    settle: 0.45,
-    squashAmount: 0.1,
-    overshootAmount: 0.15,
+    anticipation: 0.08,
+    action: 0.34,
+    overshoot: 0.22,
+    settle: 0.5,
+    squashAmount: 0.14,
+    overshootAmount: 0.2,
   },
   wobbly: {
-    anticipation: 0.12,
-    action: 0.22,
-    overshoot: 0.28,
-    settle: 0.55,
-    squashAmount: 0.22,
-    overshootAmount: 0.32,
+    anticipation: 0.1,
+    action: 0.2,
+    overshoot: 0.3,
+    settle: 0.6,
+    squashAmount: 0.28,
+    overshootAmount: 0.38,
   },
 };
 
@@ -126,7 +126,7 @@ export const TRANSITION_TIMING: Record<string, TransitionTiming> = {
 export const EMOTION_TIMING: Record<RobotEmotion, string> = {
   idle: "soft",
   happy: "poppy",
-  sad: "soft",
+    sad: "soft",
   thinking: "bouncy",
   listening: "bouncy",
   speaking: "poppy",

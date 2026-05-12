@@ -46,11 +46,11 @@ function createMorph(from: string, to: string): MorphFn {
   return interpolate(from, to, { maxSegmentLength: 6 });
 }
 
-// ─── Face Anchors (v2 wider, bolder, more presence) ─────────────────────────
+// ─── Face Anchors (v4 compact Dasai Mochi mascot) ───────────────────
 const ANCHORS = {
-  eyeL: { x: 138, y: 122 },
-  eyeR: { x: 262, y: 122 },
-  mouth: { x: 200, y: 200 },
+  eyeL: { x: 145, y: 118 },
+  eyeR: { x: 255, y: 118 },
+  mouth: { x: 200, y: 185 },
 };
 
 const randomBetween = (min: number, max: number) => min + Math.random() * (max - min);
@@ -449,8 +449,8 @@ export function RobotFace({
   const noise: MotionNoise = sampleNoise(t, e * 0.8);
 
   // Alive floating bob — bigger, more visible, multi-layered
-  const floatY = Math.sin(t * 1.4) * 5.5 + Math.sin(t * 2.1) * 2.5 + Math.sin(t * 3.3) * 1.0;
-  const floatTilt = Math.sin(t * 0.9) * 1.2 + Math.sin(t * 1.7) * 0.5;
+  const floatY = Math.sin(t * 1.3) * 6.5 + Math.sin(t * 2.0) * 3.0 + Math.sin(t * 3.1) * 1.2;
+  const floatTilt = Math.sin(t * 0.85) * 1.5 + Math.sin(t * 1.6) * 0.6;
   const breathAmp = targetPoseRef.current.breathAmp ?? 1;
 
   // Speaking nod — bouncier, more energetic
@@ -485,9 +485,9 @@ export function RobotFace({
     >
       <svg viewBox={FACE.viewBox} className="robot-face-svg" role="img" aria-label="ROBBIE kawaii mascot">
         <defs>
-          {/* Warm glow for eyes — larger halo */}
+          {/* Warm glow for capsule eyes — crisp core with soft halo */}
           <filter id="rf-eyeGlow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="4.5" result="b" />
+            <feGaussianBlur stdDeviation="5" result="b" />
             <feMerge>
               <feMergeNode in="b" />
               <feMergeNode in="SourceGraphic" />
@@ -518,12 +518,12 @@ export function RobotFace({
         {/* ── Face group ──────────────────────────────────────────── */}
         <g transform={headTransform}>
 
-          {/* ── LEFT EYE — solid white blob ─────────────────────────── */}
+          {/* ── LEFT EYE — solid white capsule ──────────────────────── */}
           <g transform={`translate(${ANCHORS.eyeL.x + s.eyeLX}, ${ANCHORS.eyeL.y + s.eyeLY}) scale(${s.eyeScaleL})`} filter="url(#rf-eyeGlow)">
             <path d={s.eyeL} fill="#ffffff" />
           </g>
 
-          {/* ── RIGHT EYE — solid white blob ────────────────────────── */}
+          {/* ── RIGHT EYE — solid white capsule ─────────────────────── */}
           <g transform={`translate(${ANCHORS.eyeR.x + s.eyeRX}, ${ANCHORS.eyeR.y + s.eyeRY}) scale(${s.eyeScaleR})`} filter="url(#rf-eyeGlow)">
             <path d={s.eyeR} fill="#ffffff" />
           </g>
@@ -537,11 +537,11 @@ export function RobotFace({
             />
           </g>
 
-          {/* ── Blush marks — bigger, softer ─────────────────────────── */}
+          {/* ── Blush marks — soft mochi cheeks ───────────────────────── */}
           {(emotion === "happy" || emotion === "speaking" || emotion === "listening") && (
             <g opacity={emotion === "happy" ? 0.4 : 0.22}>
-              <ellipse cx={ANCHORS.eyeL.x - 4} cy={ANCHORS.eyeL.y + 32} rx={13} ry={7} fill="#ff8ab5" />
-              <ellipse cx={ANCHORS.eyeR.x + 4} cy={ANCHORS.eyeR.y + 32} rx={13} ry={7} fill="#ff8ab5" />
+              <ellipse cx={ANCHORS.eyeL.x - 4} cy={ANCHORS.eyeL.y + 44} rx={13} ry={7} fill="#ff8ab5" />
+              <ellipse cx={ANCHORS.eyeR.x + 4} cy={ANCHORS.eyeR.y + 44} rx={13} ry={7} fill="#ff8ab5" />
             </g>
           )}
 
