@@ -290,11 +290,46 @@ body {
   place-items: center;
   border-radius: 0.75rem;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent 26%),
-    #020506;
+    radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.045), transparent 34%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 22%),
+    #030607;
   border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.035),
+    inset 0 0 42px rgba(0, 0, 0, 0.78);
   overflow: hidden;
   cursor: crosshair;
+  position: relative;
+}
+
+.robot-face-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.025) 0,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 5px
+    );
+  mix-blend-mode: screen;
+  opacity: 0.42;
+  z-index: 1;
+}
+
+.robot-face-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.055), transparent);
+  opacity: 0.18;
+  transform: translateX(-100%);
+  animation: robot-lcd-sheen 6.5s ease-in-out infinite;
+  z-index: 2;
 }
 
 .robot-face-svg {
@@ -302,6 +337,9 @@ body {
   height: auto;
   aspect-ratio: 4 / 3;
   display: block;
+  position: relative;
+  z-index: 0;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.08));
 }
 
 .robot-face-controls {
@@ -353,6 +391,15 @@ body {
   color: #94a3b8;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   font-size: 0.75rem;
+}
+
+@keyframes robot-lcd-sheen {
+  0%, 72% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
 }
 
 @media (max-width: 768px) {

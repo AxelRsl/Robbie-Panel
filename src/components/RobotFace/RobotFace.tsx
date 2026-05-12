@@ -51,6 +51,8 @@ const ANCHORS = {
   mouth: { x: 200, y: 176 },
 };
 
+const randomBetween = (min: number, max: number) => min + Math.random() * (max - min);
+
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function RobotFace({
@@ -61,23 +63,39 @@ export function RobotFace({
   className,
 }: RobotFaceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const initialPose = EMOTION_POSES[emotion] ?? EMOTION_POSES.idle;
 
   // Live state
   const stateRef = useRef({
-    eyeL: EMOTION_POSES.idle.eyeL,
-    eyeR: EMOTION_POSES.idle.eyeR,
-    mouth: EMOTION_POSES.idle.mouth,
-    headTilt: 0,
-    headNod: 0,
-    glowIntensity: 0.45,
+    eyeL: initialPose.eyeL,
+    eyeR: initialPose.eyeR,
+    mouth: initialPose.mouth,
+    headTilt: initialPose.headTilt,
+    headNod: initialPose.headNod,
+    glowIntensity: initialPose.glowIntensity,
     squashX: 1,
     squashY: 1,
+    eyeLX: 0,
+    eyeLY: 0,
+    eyeRX: 0,
+    eyeRY: 0,
+    eyeScaleL: 1,
+    eyeScaleR: 1,
+    mouthY: 0,
+    screenFlash: 0,
   });
 
   // Morphs
   const morphsRef = useRef<{ eyeL: MorphFn; eyeR: MorphFn; mouth: MorphFn } | null>(null);
-  const speakMorphRef = useRef<{ open: MorphFn } | null>(null);
-  const blinkMorphRef = useRef<{ closeL: MorphFn; closeR: MorphFn; openL: MorphFn; openR: MorphFn } | null>(null);
+  const speakMorphRef = useRef<{ open: MorphFn } | null>({
+    open: createMorph(initialPose.mouth, MOUTH_SPEAK_OPEN),
+  });
+  const blinkMorphRef = useRef<{ closeL: MorphFn; closeR: MorphFn; openL: MorphFn; openR: MorphFn } | null>({
+    closeL: createMorph(initialPose.eyeL, EYE_BLINK),
+    closeR: createMorph(initialPose.eyeR, EYE_BLINK),
+    openL: createMorph(EYE_BLINK, initialPose.eyeL),
+    openR: createMorph(EYE_BLINK, initialPose.eyeR),
+  });
 
   const [, setTick] = useState(0);
   const emotionRef = useRef<RobotEmotion>(emotion);
@@ -88,10 +106,11 @@ export function RobotFace({
   const pointerRef = useRef({ x: 0, y: 0 });
   const transitionTl = useRef<gsap.core.Timeline | null>(null);
   const blinkTimeout = useRef<gsap.core.Tween | null>(null);
+  const anticTimeout = useRef<gsap.core.Tween | null>(null);
   const isBlinking = useRef(false);
   const speakPhase = useRef(0);
   const timeRef = useRef(0);
-  const targetPoseRef = useRef<EmotionPose>(EMOTION_POSES.idle);
+  const targetPoseRef = useRef<EmotionPose>(initialPose);
 
   emotionRef.current = emotion;
   speakingRef.current = speaking || emotion === "speaking";
@@ -182,7 +201,17 @@ export function RobotFace({
         squashY: 1,
         duration: timing.settle,
         ease: "elastic.out(1.2, 0.35)",
-      });
+      })
+      .to(s, {
+        screenFlash: toPose.glowIntensity,
+        duration: 0.08,
+        ease: "power1.out",
+      }, 0)
+      .to(s, {
+        screenFlash: 0,
+        duration: 0.45,
+        ease: "power2.out",
+      }, 0.08);
 
   }, [emotion]);
 
@@ -191,7 +220,7 @@ export function RobotFace({
     blinkTimeout.current?.kill();
     if (emotionRef.current === "sleeping") return;
 
-    const delay = 2.0 + Math.random() * 3.0;
+    const delay = randomBetween(1.4, 4.1);
     blinkTimeout.current = gsap.delayedCall(delay, () => {
       if (emotionRef.current === "sleeping" || isBlinking.current) return;
       if (!blinkMorphRef.current) return;
@@ -200,26 +229,57 @@ export function RobotFace({
       const s = stateRef.current;
       const { closeL, closeR, openL, openR } = blinkMorphRef.current;
       const bp = { t: 0 };
+      const wink = Math.random() < 0.18 && emotionRef.current !== "surprised";
+      const doubleBlink = Math.random() < 0.16;
+      const closeRight = wink ? (v: number) => openR(1 - v) : closeR;
 
-      gsap.timeline({
+      const tl = gsap.timeline({
         onComplete() { isBlinking.current = false; scheduleBlink(); }
-      })
+      });
+
+      tl
         // Quick shut
         .to(bp, {
           t: 1,
-          duration: 0.05,
+          duration: 0.045,
           ease: "power3.in",
-          onUpdate() { s.eyeL = closeL(bp.t); s.eyeR = closeR(bp.t); },
+          onUpdate() {
+            s.eyeL = closeL(bp.t);
+            s.eyeR = closeRight(bp.t);
+            s.eyeScaleL = 1.08;
+            s.eyeScaleR = wink ? 1 : 1.08;
+          },
         })
         // Tiny hold
-        .to({}, { duration: 0.03 })
+        .to({}, { duration: wink ? 0.08 : 0.025 })
         // Bouncy open
         .to(bp, {
           t: 0,
-          duration: 0.18,
-          ease: "elastic.out(1.1, 0.4)",
-          onUpdate() { s.eyeL = openL(1 - bp.t); s.eyeR = openR(1 - bp.t); },
+          duration: wink ? 0.22 : 0.16,
+          ease: "elastic.out(1.2, 0.42)",
+          onUpdate() {
+            s.eyeL = openL(1 - bp.t);
+            s.eyeR = openR(1 - bp.t);
+            s.eyeScaleL = 1 + bp.t * 0.08;
+            s.eyeScaleR = 1 + bp.t * 0.08;
+          },
         });
+
+      if (doubleBlink && !wink) {
+        tl.to({}, { duration: 0.08 })
+          .to(bp, {
+            t: 1,
+            duration: 0.04,
+            ease: "power3.in",
+            onUpdate() { s.eyeL = closeL(bp.t); s.eyeR = closeR(bp.t); },
+          })
+          .to(bp, {
+            t: 0,
+            duration: 0.14,
+            ease: "back.out(3)",
+            onUpdate() { s.eyeL = openL(1 - bp.t); s.eyeR = openR(1 - bp.t); },
+          });
+      }
     });
   }, []);
 
@@ -234,8 +294,13 @@ export function RobotFace({
       if (!speakingRef.current || !speakMorphRef.current) return;
       speakPhase.current += 0.07;
       const t = speakPhase.current;
-      const wave = 0.3 + Math.sin(t * 4.2) * 0.28 + Math.sin(t * 8.5) * 0.15 + Math.random() * 0.04;
-      stateRef.current.mouth = speakMorphRef.current.open(clamp(wave, 0, 1) * 0.65);
+      const wave = 0.36 + Math.sin(t * 4.6) * 0.34 + Math.sin(t * 9.2) * 0.16 + Math.random() * 0.05;
+      const level = clamp(wave, 0, 1);
+      const s = stateRef.current;
+      s.mouth = speakMorphRef.current.open(level * 0.78);
+      s.mouthY = Math.sin(t * 4.6) * 1.8;
+      s.squashX = 1 + level * 0.025;
+      s.squashY = 1 - level * 0.018;
     };
     gsap.ticker.add(onSpeak);
     return () => gsap.ticker.remove(onSpeak);
@@ -253,12 +318,96 @@ export function RobotFace({
           s.mouth = decay(0.18);
         } catch { s.mouth = target.mouth; }
       }
+      s.mouthY = lerp(s.mouthY, 0, 0.14);
+      s.eyeScaleL = lerp(s.eyeScaleL, 1, 0.16);
+      s.eyeScaleR = lerp(s.eyeScaleR, 1, 0.16);
+      s.squashX = lerp(s.squashX, 1, 0.08);
+      s.squashY = lerp(s.squashY, 1, 0.08);
     };
     gsap.ticker.add(onDecay);
     return () => gsap.ticker.remove(onDecay);
   }, []);
 
   // ─── POINTER TRACKING ──────────────────────────────────────────────────
+  const scheduleAntic = useCallback(() => {
+    anticTimeout.current?.kill();
+
+    anticTimeout.current = gsap.delayedCall(randomBetween(4.5, 9.5), () => {
+      if (speakingRef.current || emotionRef.current === "sleeping") {
+        scheduleAntic();
+        return;
+      }
+
+      const s = stateRef.current;
+      const direction = Math.random() > 0.5 ? 1 : -1;
+      const reaction = Math.random();
+      const tl = gsap.timeline({
+        onComplete() { scheduleAntic(); },
+      });
+
+      if (reaction < 0.34) {
+        tl.to(s, {
+          squashX: 1.14,
+          squashY: 0.86,
+          eyeLX: -3 * direction,
+          eyeRX: -3 * direction,
+          duration: 0.08,
+          ease: "power2.in",
+        }).to(s, {
+          squashX: 0.92,
+          squashY: 1.12,
+          headNod: targetPoseRef.current.headNod - 8,
+          duration: 0.16,
+          ease: "back.out(3.2)",
+        }).to(s, {
+          squashX: 1,
+          squashY: 1,
+          eyeLX: 0,
+          eyeRX: 0,
+          headNod: targetPoseRef.current.headNod,
+          duration: 0.42,
+          ease: "elastic.out(1.1, 0.38)",
+        });
+      } else if (reaction < 0.68) {
+        tl.to(s, {
+          eyeLX: 6 * direction,
+          eyeRX: 6 * direction,
+          mouthY: -2,
+          duration: 0.18,
+          ease: "back.out(2)",
+        }).to({}, { duration: randomBetween(0.22, 0.55) })
+          .to(s, {
+            eyeLX: 0,
+            eyeRX: 0,
+            mouthY: 0,
+            duration: 0.38,
+            ease: "elastic.out(1, 0.45)",
+          });
+      } else {
+        tl.to(s, {
+          headTilt: targetPoseRef.current.headTilt + 7 * direction,
+          screenFlash: 0.42,
+          squashX: 0.94,
+          squashY: 1.08,
+          duration: 0.1,
+          ease: "power2.out",
+        }).to(s, {
+          headTilt: targetPoseRef.current.headTilt - 3 * direction,
+          screenFlash: 0,
+          squashX: 1,
+          squashY: 1,
+          duration: 0.48,
+          ease: "elastic.out(1.35, 0.35)",
+        });
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    scheduleAntic();
+    return () => { anticTimeout.current?.kill(); };
+  }, [scheduleAntic]);
+
   const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     if (!trackingRef.current) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -294,7 +443,7 @@ export function RobotFace({
 
   // Composite transform
   const headX = trackX + noise.headX * 0.4;
-  const headY = s.headNod + floatY * breathAmp * 0.5 + noise.headY * 0.4 + trackY + speakNod;
+  const headY = s.headNod + floatY * breathAmp * 0.55 + noise.headY * 0.4 + trackY + speakNod;
   const headTilt = s.headTilt + floatTilt + noise.headTilt * 0.5;
   const headScaleX = s.squashX;
   const headScaleY = s.squashY;
@@ -327,23 +476,25 @@ export function RobotFace({
         </defs>
 
         {/* Clean dark background — no glow, no gradient */}
-        <rect width="400" height="300" rx="40" fill="#060d0f" />
+        <rect width="400" height="300" rx="40" fill="#05090a" />
+        <rect width="400" height="300" rx="40" fill="#ffffff" opacity={0.015 + s.screenFlash * 0.08} />
+        <rect width="400" height="300" rx="40" fill="none" stroke="#ffffff" strokeOpacity="0.035" strokeWidth="2" />
 
         {/* ── Face group ──────────────────────────────────────────── */}
         <g transform={headTransform}>
 
           {/* ── LEFT EYE — solid white blob ─────────────────────────── */}
-          <g transform={`translate(${ANCHORS.eyeL.x}, ${ANCHORS.eyeL.y})`} filter="url(#rf-eyeGlow)">
+          <g transform={`translate(${ANCHORS.eyeL.x + s.eyeLX}, ${ANCHORS.eyeL.y + s.eyeLY}) scale(${s.eyeScaleL})`} filter="url(#rf-eyeGlow)">
             <path d={s.eyeL} fill="#ffffff" />
           </g>
 
           {/* ── RIGHT EYE — solid white blob ────────────────────────── */}
-          <g transform={`translate(${ANCHORS.eyeR.x}, ${ANCHORS.eyeR.y})`} filter="url(#rf-eyeGlow)">
+          <g transform={`translate(${ANCHORS.eyeR.x + s.eyeRX}, ${ANCHORS.eyeR.y + s.eyeRY}) scale(${s.eyeScaleR})`} filter="url(#rf-eyeGlow)">
             <path d={s.eyeR} fill="#ffffff" />
           </g>
 
           {/* ── MOUTH — tiny cute shape ─────────────────────────────── */}
-          <g transform={`translate(${ANCHORS.mouth.x}, ${ANCHORS.mouth.y})`}>
+          <g transform={`translate(${ANCHORS.mouth.x}, ${ANCHORS.mouth.y + s.mouthY})`}>
             <path
               d={s.mouth}
               fill="none"
