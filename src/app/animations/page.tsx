@@ -171,18 +171,6 @@ function renderConfigSummary(moduleName: string, data: any) {
   );
 }
 
-const KAWAII_PRESETS = [
-  { id: "idle",       emotion: "idle",       emoji: "😌", label: "Idle",       description: "Descanso tranquilo, ojos relajados" },
-  { id: "happy",      emotion: "happy",      emoji: "😊", label: "Happy",      description: "Feliz kawaii ^_^ con sparkles" },
-  { id: "sad",        emotion: "sad",        emoji: "😢", label: "Sad",        description: "Ojitos caídos, expresión triste" },
-  { id: "thinking",   emotion: "thinking",   emoji: "🤔", label: "Thinking",   description: "Pensando... un ojo más chico" },
-  { id: "listening",  emotion: "listening",  emoji: "👂", label: "Listening",  description: "Atento, ojitos grandes y alertas" },
-  { id: "speaking",   emotion: "speaking",   emoji: "💬", label: "Speaking",   description: "Hablando, boca dinámica y blush" },
-  { id: "processing", emotion: "processing", emoji: "⏳", label: "Processing", description: "Procesando con bouncing dots" },
-  { id: "sleeping",   emotion: "sleeping",   emoji: "😴", label: "Sleeping",   description: "Dormidito con Zzz flotantes" },
-  { id: "surprised",  emotion: "surprised",  emoji: "😲", label: "Surprised",  description: "Sorpresa! Ojos enormes y burst" },
-];
-
 export default function AnimationsPage() {
   const [modules, setModules] = useState<ModuleInfo[]>(
     () => getCached<ModuleInfo[]>("moduledata_list") || []
@@ -383,74 +371,41 @@ export default function AnimationsPage() {
             />
           </label>
         </div>
-      </div>
-
-
-
-          <div className="glass-panel rounded-xl p-4 mb-6">
-            <div className="flex items-center gap-2 mb-3">
-              <Sparkles size={18} className="text-pink-600 dark:text-pink-400" />
-              <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                Expresiones Kawaii
-              </h3>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-              Lanza expresiones en Robbie. Controla la cara kawaii + movimiento de cabeza.
-            </p>
-            <div className="grid grid-cols-3 md:grid-cols-3 gap-3">
-              {KAWAII_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  onClick={() => {
-                    setSelectedEmotion(preset.emotion);
-                    runProceduralPreset(preset.emotion);
-                  }}
-                  disabled={!!avatarBusy || !connected}
-                  className={`group rounded-xl border p-3 text-left transition-all disabled:opacity-50 ${
-                    selectedEmotion === preset.emotion
-                      ? "border-pink-400 dark:border-pink-500 bg-pink-50 dark:bg-pink-900/20 shadow-md"
-                      : "border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 hover:border-pink-300 dark:hover:border-pink-500 hover:shadow-lg"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg">{preset.emoji}</span>
-                    <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                      {preset.label}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
-                    {preset.description}
-                  </p>
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-3 mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
-              <label className="block text-xs text-slate-500 dark:text-slate-400 flex-1">
-                Duracion (ms)
-                <input
-                  type="number"
-                  min="500"
-                  step="500"
-                  value={selectedDuration}
-                  onChange={(e) => setSelectedDuration(Number(e.target.value) || 3000)}
-                  className="mt-1 w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-800 dark:text-slate-100"
-                />
-              </label>
-              <button
-                onClick={runStopAnimation}
-                disabled={!!avatarBusy || !connected}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-slate-700 text-white text-xs hover:bg-slate-800 disabled:opacity-50 mt-4"
-              >
-                {avatarBusy === "stop" ? <Loader2 size={14} className="animate-spin" /> : <Square size={14} />}
-                Detener
-              </button>
-            </div>
-
-            {avatarMessage && (
-              <p className="mt-3 text-xs text-green-600 dark:text-green-400">{avatarMessage}</p>
-            )}
+        <div className="mt-3 glass-panel rounded-xl p-4">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => runProceduralPreset(selectedEmotion)}
+              disabled={!!avatarBusy || !connected}
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-md bg-pink-600 text-white text-sm font-medium hover:bg-pink-700 disabled:opacity-50 transition-colors"
+            >
+              {avatarBusy && avatarBusy.startsWith('preset') ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+              Reproducir
+            </button>
+            <button
+              onClick={runStopAnimation}
+              disabled={!!avatarBusy || !connected}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-slate-700 text-white text-sm hover:bg-slate-800 disabled:opacity-50 transition-colors"
+            >
+              {avatarBusy === "stop" ? <Loader2 size={14} className="animate-spin" /> : <Square size={14} />}
+              Detener
+            </button>
+            <label className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 ml-auto">
+              Duración (ms)
+              <input
+                type="number"
+                min="500"
+                step="500"
+                value={selectedDuration}
+                onChange={(e) => setSelectedDuration(Number(e.target.value) || 3000)}
+                className="w-24 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-sm text-slate-800 dark:text-slate-100"
+              />
+            </label>
           </div>
+          {avatarMessage && (
+            <p className="mt-2 text-xs text-green-600 dark:text-green-400">{avatarMessage}</p>
+          )}
+        </div>
+      </div>
 
       {/* Module list */}
       {sortedModules.length === 0 ? (
