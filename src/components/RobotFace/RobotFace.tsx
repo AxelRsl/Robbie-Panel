@@ -548,8 +548,12 @@ export function RobotFace({
           {/* ── Happy sparkles ✦ ──────────────────────────────────────── */}
           {emotion === "happy" && <HappySparkles time={t} />}
 
-          {/* ── Sleeping Zz ───────────────────────────────────────────── */}
-          {emotion === "sleeping" && <SleepingZz time={t} />}
+          {/* ── Sleeping suite — Zz, drool, sleep bubble ─────────────── */}
+          {emotion === "sleeping" && <>
+            <SleepingZz time={t} />
+            <SleepingBubble time={t} />
+            <SleepingDrool time={t} />
+          </>}
 
           {/* ── Surprised burst ────────────────────────────────────────── */}
           {emotion === "surprised" && <SurprisedBurst time={t} />}
@@ -597,20 +601,56 @@ function HappySparkles({ time }: { time: number }) {
 }
 
 function SleepingZz({ time }: { time: number }) {
-  const cycle = (time * 0.5) % 3;
-  const z1y = -cycle * 18;
+  const cycle = (time * 0.45) % 3;
+  const z1y = -cycle * 20;
   const z1o = Math.max(0, 1 - cycle * 0.35);
-  const z2y = -((cycle + 1) % 3) * 18;
+  const z2y = -((cycle + 1) % 3) * 20;
   const z2o = Math.max(0, 1 - ((cycle + 1) % 3) * 0.35);
-  const z3y = -((cycle + 2) % 3) * 18;
+  const z3y = -((cycle + 2) % 3) * 20;
   const z3o = Math.max(0, 1 - ((cycle + 2) % 3) * 0.35);
-  const wobble = Math.sin(time * 1.5) * 2;
+  const wobble = Math.sin(time * 1.3) * 3.5;
+  const wobble2 = Math.sin(time * 1.7 + 1) * 2.5;
+  const drift = Math.sin(time * 0.6) * 4;
 
   return (
-    <g transform={`translate(${ANCHORS.eyeR.x + 36}, ${ANCHORS.eyeR.y - 16})`}>
-      <text x={wobble}       y={z1y}      fill="#ffffff" opacity={z1o * 0.75} fontSize="18" fontWeight="bold" fontFamily="sans-serif">Z</text>
-      <text x={12 + wobble}  y={z2y - 5}  fill="#ffffff" opacity={z2o * 0.55} fontSize="14" fontWeight="bold" fontFamily="sans-serif">z</text>
-      <text x={22 + wobble}  y={z3y - 10} fill="#ffffff" opacity={z3o * 0.4}  fontSize="11" fontWeight="bold" fontFamily="sans-serif">z</text>
+    <g transform={`translate(${ANCHORS.eyeR.x + 32 + drift}, ${ANCHORS.eyeR.y - 20})`}>
+      <text x={wobble}            y={z1y}      fill="#ffffff" opacity={z1o * 0.8}  fontSize="20" fontWeight="bold" fontFamily="sans-serif" style={{ filter: "url(#rf-eyeGlow)" }}>Z</text>
+      <text x={14 + wobble2}      y={z2y - 6}  fill="#ffffff" opacity={z2o * 0.6}  fontSize="15" fontWeight="bold" fontFamily="sans-serif">z</text>
+      <text x={24 + wobble * 0.7} y={z3y - 12} fill="#ffffff" opacity={z3o * 0.4}  fontSize="11" fontWeight="bold" fontFamily="sans-serif">z</text>
+    </g>
+  );
+}
+
+function SleepingBubble({ time }: { time: number }) {
+  const breathCycle = Math.sin(time * 0.75);
+  const scale = 0.45 + breathCycle * 0.5 + Math.sin(time * 1.5) * 0.1;
+  const clampedScale = Math.max(0.2, scale);
+  const wobbleX = Math.sin(time * 1.4) * 3;
+  const wobbleY = Math.cos(time * 1.1) * 2.5;
+  const squashX = 1 + Math.sin(time * 2.2) * 0.08;
+  const squashY = 1 - Math.sin(time * 2.2) * 0.06;
+  const opacity = 0.3 + clampedScale * 0.5;
+
+  return (
+    <g transform={`translate(${ANCHORS.mouth.x + 20 + wobbleX}, ${ANCHORS.mouth.y - 8 + wobbleY}) scale(${clampedScale * squashX}, ${clampedScale * squashY})`}>
+      <circle cx={0} cy={0} r={16} fill="none" stroke="#ffffff" strokeWidth={2.2} opacity={opacity} />
+      <ellipse cx={-4} cy={-4.5} rx={4} ry={3} fill="#ffffff" opacity={opacity * 0.45} />
+    </g>
+  );
+}
+
+function SleepingDrool({ time }: { time: number }) {
+  const wobbleX = Math.sin(time * 2.1) * 2;
+  const stretch = 1 + Math.sin(time * 1.6) * 0.22 + Math.sin(time * 3.2) * 0.1;
+  const drip = Math.abs(Math.sin(time * 0.6)) * 4;
+  const sway = Math.sin(time * 0.9) * 1.5;
+  const opacity = 0.6 + Math.sin(time * 1.2) * 0.15;
+
+  return (
+    <g transform={`translate(${ANCHORS.mouth.x + 6 + wobbleX + sway}, ${ANCHORS.mouth.y + 12 + drip})`} opacity={opacity}>
+      <ellipse cx={0} cy={-4} rx={3} ry={2} fill="#ffffff" opacity={0.6} />
+      <ellipse cx={0} cy={0} rx={4} ry={6 * stretch} fill="#ffffff" />
+      <ellipse cx={0} cy={6 * stretch} rx={4.5} ry={4} fill="#ffffff" opacity={0.85} />
     </g>
   );
 }

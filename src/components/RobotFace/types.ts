@@ -131,7 +131,7 @@ export const EMOTION_TIMING: Record<RobotEmotion, string> = {
   listening: "bouncy",
   speaking: "poppy",
   processing: "bouncy",
-  sleeping: "soft",
+  sleeping: "wobbly",
   surprised: "wobbly",
 };
 

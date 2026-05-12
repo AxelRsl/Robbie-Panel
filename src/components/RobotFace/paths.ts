@@ -35,8 +35,10 @@ const EYE = {
   speaking:  "M -23 -33 C -23 -46 23 -46 23 -33 L 23 33 C 23 46 -23 46 -23 33 Z",
   // Processing: narrower focused capsule — concentrated
   processing:"M -17 -33 C -17 -45 17 -45 17 -33 L 17 33 C 17 45 -17 45 -17 33 Z",
-  // Sleeping: thick relaxed crescent arcs — zen, peaceful
-  sleeping:  "M -26 5 C -21 -14 21 -14 26 5 C 18 1 -18 1 -26 5 Z",
+  // Sleeping L: thick droopy crescent — relaxed left eye, sags a little
+  sleepingL: "M -27 7 C -22 -13 22 -16 27 3 C 20 -2 -20 2 -27 7 Z",
+  // Sleeping R: slightly different tilt — cute asymmetry
+  sleepingR: "M -25 4 C -19 -17 21 -13 27 8 C 20 3 -18 -1 -25 4 Z",
   // Surprised: WIDE tall capsules — maximum cartoon shock
   surprised: "M -30 -40 C -30 -56 30 -56 30 -40 L 30 40 C 30 56 -30 56 -30 40 Z",
 };
@@ -64,8 +66,8 @@ const MOUTH = {
   speaking:   "M -18 -6 C -18 -13 -9 -16 0 -16 C 9 -16 18 -13 18 -6 C 18 5 10 13 0 13 C -10 13 -18 5 -18 -6 Z",
   // Processing: small round mochi dot — focused
   processing: "M -9 -5 C -9 -10 9 -10 9 -5 C 9 2 5 7 0 7 C -5 7 -9 2 -9 -5 Z",
-  // Sleeping: small peaceful bubble
-  sleeping:   "M -8 -4 C -8 -9 8 -9 8 -4 C 8 3 5 7 0 7 C -5 7 -8 3 -8 -4 Z",
+  // Sleeping: open gummy mouth — tiny "ahhh", mouth-breather energy
+  sleeping:   "M -12 -6 C -12 -12 12 -12 12 -6 C 12 4 7 10 0 10 C -7 10 -12 4 -12 -6 Z",
   // Surprised: round "O" — exaggerated cartoon shock
   surprised:  "M -16 -8 C -16 -17 16 -17 16 -8 C 16 6 10 16 0 16 C -10 16 -16 6 -16 -8 Z",
 };
@@ -174,17 +176,17 @@ export const EMOTION_POSES: Record<RobotEmotion, EmotionPose> = {
     breathAmp: 0.5,
   },
   sleeping: {
-    eyeL: EYE.sleeping,
-    eyeR: EYE.sleeping,
+    eyeL: EYE.sleepingL,
+    eyeR: EYE.sleepingR,
     browL: TINY, browR: TINY,
     mouth: MOUTH.sleeping,
     lidL: 0, lidR: 0,
     pupilScale: 0,
     browOffsetY: 0,
-    headTilt: -4,
-    headNod: 10,
-    glowIntensity: 0.12,
-    breathAmp: 2.4,
+    headTilt: -7,
+    headNod: 12,
+    glowIntensity: 0.15,
+    breathAmp: 2.8,
   },
   surprised: {
     eyeL: EYE.surprised,
