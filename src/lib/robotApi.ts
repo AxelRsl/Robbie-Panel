@@ -1034,6 +1034,9 @@ export type ConversationLog = {
   answer: string;
   resolved: boolean;
   timestamp: string;
+  timestampMs?: number;
+  startedAtMs?: number;
+  endedAtMs?: number;
   duration: string | number;
 };
 

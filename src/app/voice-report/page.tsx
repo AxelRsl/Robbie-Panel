@@ -54,27 +54,38 @@ function formatFullDate(date: Date) {
   return `${pad(date.getDate())} ${months[date.getMonth()]} ${date.getFullYear()}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function parseLogDate(log: ConversationLog): Date | null {
+  if (typeof log.timestampMs === "number" && Number.isFinite(log.timestampMs) && log.timestampMs > 0) {
+    return new Date(log.timestampMs);
+  }
+
+  if (typeof log.endedAtMs === "number" && Number.isFinite(log.endedAtMs) && log.endedAtMs > 0) {
+    return new Date(log.endedAtMs);
+  }
+
+  if (log.timestamp && (log.timestamp.includes("T") || log.timestamp.includes("-"))) {
+    const parsed = new Date(log.timestamp);
+    if (!isNaN(parsed.getTime())) {
+      return parsed;
+    }
+  }
+
+  if (log.id?.startsWith("log_")) {
+    const derived = Number(log.id.slice(4));
+    if (Number.isFinite(derived) && derived > 0) {
+      return new Date(derived);
+    }
+  }
+
+  return null;
+}
+
 export default function VoiceReportPage() {
   const [period, setPeriod] = useState("today");
   const [allLogs, setAllLogs] = useState<ConversationLog[]>([]);
   const [logs, setLogs] = useState<ConversationLog[]>([]);
   const [stats, setStats] = useState(defaultStats);
   const [loading, setLoading] = useState(true);
-
-  // Helper to parse date since older data might only be "HH:mm"
-  const parseLogDate = (timestamp: string) => {
-    if (timestamp.includes("T") || timestamp.includes("-")) {
-      const parsed = new Date(timestamp);
-      if (!isNaN(parsed.getTime())) return parsed;
-    }
-    // Fallback for "HH:mm"
-    const fallback = new Date();
-    const parts = timestamp.split(":");
-    if (parts.length === 2) {
-      fallback.setHours(parseInt(parts[0], 10), parseInt(parts[1], 10), 0, 0);
-    }
-    return fallback;
-  };
 
   const parseDuration = (duration: string | number) => {
     if (typeof duration === "number") return duration;
@@ -111,7 +122,8 @@ export default function VoiceReportPage() {
 
     // Filter logs for the selected period
     const filteredLogs = allLogs.filter((log) => {
-      const logDate = parseLogDate(log.timestamp);
+      const logDate = parseLogDate(log);
+      if (!logDate) return false;
       return isAfter(logDate, cutoff) || isSameDay(logDate, cutoff);
     });
 
@@ -120,7 +132,8 @@ export default function VoiceReportPage() {
     // Compute actual daily count for the last 14 days from ALL logs
     const dailyCount = Array(14).fill(0);
     allLogs.forEach(log => {
-      const logDate = parseLogDate(log.timestamp);
+      const logDate = parseLogDate(log);
+      if (!logDate) return;
       for (let i = 0; i < 14; i++) {
         if (isSameDay(logDate, subDays(now, 13 - i))) {
           dailyCount[i]++;
@@ -249,8 +262,8 @@ export default function VoiceReportPage() {
         </div>
         <div className="divide-y divide-slate-100 dark:divide-slate-700 max-h-[500px] overflow-y-auto">
           {logs.length > 0 ? logs.map((log) => {
-            const date = parseLogDate(log.timestamp);
-            const dateStr = formatFullDate(date);
+            const date = parseLogDate(log);
+            const dateStr = date ? formatFullDate(date) : "Fecha no disponible";
             return (
               <div key={log.id} className="px-5 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
                 <div className="flex items-center gap-3 mb-1.5">

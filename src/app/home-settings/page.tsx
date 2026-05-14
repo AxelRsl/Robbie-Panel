@@ -52,6 +52,15 @@ import {
   type SceneFunction,
   type TemplateType,
 } from "@/lib/robotApi";
+import {
+  buildSceneFunctionCommand,
+  getSceneFunctionCommandSummary,
+  parseSceneFunctionCommand,
+  SCENE_FUNCTION_COMMAND_OPTIONS,
+  SCENE_FUNCTION_NATIVE_ACTION_OPTIONS,
+  SCENE_FUNCTION_SCREEN_OPTIONS,
+  type SceneFunctionCommandType,
+} from "@/lib/sceneFunctionCommands";
 
 // ─── Icon component map for functions ────────────────────────────────────────
 type LucideIcon = typeof ShoppingCart;
@@ -89,7 +98,7 @@ const ICON_OPTIONS = [
   "globe", "camera", "zap", "star", "mapPin", "messageSquare", "volume2",
 ];
 
-const TEMPLATE_LIMITS: Record<string, number> = {
+const GRID_LIMITS: Record<TemplateType, number> = {
   THREE_CARDS: 3,
   FOUR_CARDS: 4,
   FIVE_CARDS: 5,
@@ -99,26 +108,6 @@ const TEMPLATE_LIMITS: Record<string, number> = {
 };
 
 const DEFAULT_PROJECT_ID = "default";
-
-const COMMAND_OPTIONS = [
-  { value: "retail", label: "Productos" },
-  { value: "promo", label: "Promociones" },
-  { value: "navigating", label: "Navegar" },
-  { value: "config", label: "Configuracion" },
-  { value: "tour", label: "Tour / Video" },
-  { value: "menu", label: "Menu" },
-  { value: "tts", label: "TTS (Hablar)" },
-];
-
-const parseTtsCommand = (cmd: string) => {
-  if (cmd.startsWith("tts:")) return { type: "tts" as const, text: cmd.slice(4) };
-  return { type: cmd as string, text: "" };
-};
-
-const buildCommand = (type: string, ttsText: string) => {
-  if (type === "tts") return `tts:${ttsText}`;
-  return type;
-};
 
 const DEFAULT_COLORS = [
   "#E4027C", "#00BFA5", "#F472B6", "#10B981",
@@ -136,8 +125,6 @@ export default function HomeSettingsPage() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const [editingFunc, setEditingFunc] = useState<SceneFunction | null>(null);
-  const [editCmdType, setEditCmdType] = useState("");
-  const [editTtsText, setEditTtsText] = useState("");
   const [showNewProject, setShowNewProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
 
@@ -149,6 +136,9 @@ export default function HomeSettingsPage() {
   const bgColorDebounce = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const bgFileRef = useRef<HTMLInputElement | null>(null);
   const titleFileRef = useRef<HTMLInputElement | null>(null);
+  const parsedEditingCommand = editingFunc
+    ? parseSceneFunctionCommand(editingFunc.activationCommand)
+    : null;
 
   // ─── Ensure default project exists ────────────────────────────────────────
   const ensureDefaultProject = useCallback(async () => {
@@ -929,7 +919,7 @@ export default function HomeSettingsPage() {
                 </p>
               </div>
               {(() => {
-                const limit = TEMPLATE_LIMITS[selectedProject.templateType] || 12;
+                const limit = GRID_LIMITS[selectedProject.templateType] || 12;
                 const atLimit = functions.length >= limit;
                 return (
                   <div className="flex items-center gap-2">
@@ -988,19 +978,19 @@ export default function HomeSettingsPage() {
                           <label className="block text-[10px] text-slate-500 mb-1">Comando</label>
                           <select
                             className="w-full border border-slate-300 dark:border-slate-600 rounded px-2 py-1.5 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
-                            value={editCmdType}
+                            value={parsedEditingCommand?.type || "screen"}
                             onChange={(e) => {
-                              const type = e.target.value;
-                              setEditCmdType(type);
-                              if (type !== "tts") {
-                                setEditTtsText("");
-                                setEditingFunc({ ...editingFunc, activationCommand: type });
-                              } else {
-                                setEditingFunc({ ...editingFunc, activationCommand: buildCommand("tts", editTtsText) });
-                              }
+                              const type = e.target.value as SceneFunctionCommandType;
+                              const nextCommand = buildSceneFunctionCommand({
+                                type,
+                                mode: parsedEditingCommand?.mode || SCENE_FUNCTION_SCREEN_OPTIONS[0].value,
+                                ttsText: parsedEditingCommand?.ttsText || "",
+                                actionName: parsedEditingCommand?.actionName || SCENE_FUNCTION_NATIVE_ACTION_OPTIONS[0].value,
+                              });
+                              setEditingFunc({ ...editingFunc, activationCommand: nextCommand });
                             }}
                           >
-                            {COMMAND_OPTIONS.map((c) => (
+                            {SCENE_FUNCTION_COMMAND_OPTIONS.map((c) => (
                               <option key={c.value} value={c.value}>{c.label}</option>
                             ))}
                           </select>
@@ -1022,18 +1012,66 @@ export default function HomeSettingsPage() {
                           </div>
                         </div>
                       </div>
-                      {/* TTS text input */}
-                      {editCmdType === "tts" && (
+                      {parsedEditingCommand?.type === "screen" && (
+                        <div>
+                          <label className="block text-[10px] text-slate-500 mb-1">Pantalla / Modo</label>
+                          <select
+                            className="w-full border border-slate-300 dark:border-slate-600 rounded px-2 py-1.5 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
+                            value={parsedEditingCommand.mode || SCENE_FUNCTION_SCREEN_OPTIONS[0].value}
+                            onChange={(e) => {
+                              setEditingFunc({
+                                ...editingFunc,
+                                activationCommand: buildSceneFunctionCommand({
+                                  type: "screen",
+                                  mode: e.target.value,
+                                }),
+                              });
+                            }}
+                          >
+                            {SCENE_FUNCTION_SCREEN_OPTIONS.map((option) => (
+                              <option key={option.value} value={option.value}>{option.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                      {parsedEditingCommand?.type === "action" && (
+                        <div>
+                          <label className="block text-[10px] text-slate-500 mb-1">Action nativa</label>
+                          <select
+                            className="w-full border border-slate-300 dark:border-slate-600 rounded px-2 py-1.5 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
+                            value={parsedEditingCommand.actionName || SCENE_FUNCTION_NATIVE_ACTION_OPTIONS[0].value}
+                            onChange={(e) => {
+                              setEditingFunc({
+                                ...editingFunc,
+                                activationCommand: buildSceneFunctionCommand({
+                                  type: "action",
+                                  actionName: e.target.value,
+                                }),
+                              });
+                            }}
+                          >
+                            {SCENE_FUNCTION_NATIVE_ACTION_OPTIONS.map((option) => (
+                              <option key={option.value} value={option.value}>{option.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                      {parsedEditingCommand?.type === "tts" && (
                         <div>
                           <label className="block text-[10px] text-slate-500 mb-1 flex items-center gap-1">
                             <Volume2 size={10} /> Texto TTS (lo que el robot dira/hara)
                           </label>
                           <input
                             className="w-full border border-slate-300 dark:border-slate-600 rounded px-2 py-1.5 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
-                            value={editTtsText}
+                            value={parsedEditingCommand.ttsText}
                             onChange={(e) => {
-                              setEditTtsText(e.target.value);
-                              setEditingFunc({ ...editingFunc, activationCommand: buildCommand("tts", e.target.value) });
+                              setEditingFunc({
+                                ...editingFunc,
+                                activationCommand: buildSceneFunctionCommand({
+                                  type: "tts",
+                                  ttsText: e.target.value,
+                                }),
+                              });
                             }}
                             placeholder='Ej: "baila", "presentate", "canta una cancion"'
                           />
@@ -1080,7 +1118,7 @@ export default function HomeSettingsPage() {
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{fn.name}</p>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                          {fn.description || fn.activationCommand}
+                          {fn.description || getSceneFunctionCommandSummary(fn.activationCommand)}
                         </p>
                       </div>
                       <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -1095,9 +1133,6 @@ export default function HomeSettingsPage() {
                       <div className="flex items-center gap-1 flex-shrink-0">
                         <button
                           onClick={() => {
-                            const parsed = parseTtsCommand(fn.activationCommand);
-                            setEditCmdType(parsed.type);
-                            setEditTtsText(parsed.text);
                             setEditingFunc({ ...fn });
                           }}
                           className="p-1.5 text-slate-400 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-900/20 rounded transition-colors"
