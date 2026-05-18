@@ -171,10 +171,22 @@ function renderConfigSummary(moduleName: string, data: any) {
   );
 }
 
+function normalizeModuleList(value: unknown): ModuleInfo[] {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .filter((item): item is Partial<ModuleInfo> & { name: string } => !!item && typeof item === "object" && typeof (item as ModuleInfo).name === "string")
+    .map((item) => ({
+      name: item.name,
+      configCount: typeof item.configCount === "number" ? item.configCount : Array.isArray(item.configIds) ? item.configIds.length : 0,
+      configIds: Array.isArray(item.configIds)
+        ? item.configIds.filter((configId): configId is string => typeof configId === "string")
+        : [],
+    }));
+}
+
 export default function AnimationsPage() {
-  const [modules, setModules] = useState<ModuleInfo[]>(
-    () => getCached<ModuleInfo[]>("moduledata_list") || []
-  );
+  const [modules, setModules] = useState<ModuleInfo[]>(() => normalizeModuleList(getCached<unknown>("moduledata_list")));
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -201,8 +213,9 @@ export default function AnimationsPage() {
     setError(null);
     try {
       const data = await getModuleList();
-      setModules(data.modules);
-      setCached("moduledata_list", data.modules);
+      const normalizedModules = normalizeModuleList(data?.modules);
+      setModules(normalizedModules);
+      setCached("moduledata_list", normalizedModules);
       setConnected(true);
       hasData.current = true;
     } catch (err) {
@@ -292,7 +305,7 @@ export default function AnimationsPage() {
   };
 
   // Sort modules: known ones first, then alphabetical
-  const sortedModules = [...modules].sort((a, b) => {
+  const sortedModules = [...normalizeModuleList(modules)].sort((a, b) => {
     const aKnown = MODULE_META[a.name] ? 0 : 1;
     const bKnown = MODULE_META[b.name] ? 0 : 1;
     if (aKnown !== bKnown) return aKnown - bKnown;

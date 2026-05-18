@@ -46,22 +46,133 @@ const AGENT_MODES = [
   { value: "standard", label: "Estandar" },
 ];
 
+const DEFAULT_NOVA_PROFILE_KEY = "__default_nova__";
+const AUXILIARY_PERSONA_FILES = new Set([
+  "voice_reports.json",
+  "lexicon.json",
+  "documents.json",
+  "leveldb_qa.json",
+]);
+
+type LoadedProfile = {
+  profileKey: string;
+  configId: string;
+  fileName: string;
+  data: CharacterProfile;
+  dirty: boolean;
+  isVirtual?: boolean;
+};
+
+function buildProfileKey(configId: string, fileName?: string): string {
+  return `${configId}::${fileName || "default"}`;
+}
+
+function isAuxiliaryPersonaFile(fileName?: string): boolean {
+  return !!fileName && AUXILIARY_PERSONA_FILES.has(fileName.toLowerCase());
+}
+
+function createDefaultNovaProfile(configId: string): LoadedProfile {
+  return {
+    profileKey: DEFAULT_NOVA_PROFILE_KEY,
+    configId,
+    fileName: "",
+    data: { ...defaultProfile },
+    dirty: false,
+    isVirtual: true,
+  };
+}
+
+function normalizeLoadedProfiles(items: Array<Partial<LoadedProfile> & { configId?: string; fileName?: string; data?: unknown }>): LoadedProfile[] {
+  const realProfiles = items
+    .filter((item) => typeof item.configId === "string" && item.configId.length > 0 && !isAuxiliaryPersonaFile(item.fileName))
+    .map((item) => ({
+      profileKey: buildProfileKey(item.configId!, typeof item.fileName === "string" ? item.fileName : ""),
+      configId: item.configId!,
+      fileName: typeof item.fileName === "string" ? item.fileName : "",
+      data: normalizeCharacterProfile(item.data),
+      dirty: item.dirty === true,
+      isVirtual: item.isVirtual === true,
+    }));
+
+  if (realProfiles.some((profile) => profile.profileKey === DEFAULT_NOVA_PROFILE_KEY)) {
+    return realProfiles;
+  }
+
+  const defaultConfigId = realProfiles[0]?.configId || "";
+  return [createDefaultNovaProfile(defaultConfigId), ...realProfiles];
+}
+
+function getPreferredProfileKey(profiles: LoadedProfile[], preferredKey?: string | null): string | null {
+  if (preferredKey && profiles.some((profile) => profile.profileKey === preferredKey)) {
+    return preferredKey;
+  }
+
+  const robbieProfile = profiles.find((profile) => !profile.isVirtual && profile.data.nickname.trim().toLowerCase() === "robbie");
+  if (robbieProfile) {
+    return robbieProfile.profileKey;
+  }
+
+  const firstRealProfile = profiles.find((profile) => !profile.isVirtual);
+  if (firstRealProfile) {
+    return firstRealProfile.profileKey;
+  }
+
+  return profiles[0]?.profileKey || null;
+}
+
+function getCachedProfiles(): LoadedProfile[] {
+  return normalizeLoadedProfiles(getCached<LoadedProfile[]>("character_profiles") || []);
+}
+
+function normalizeCharacterProfile(data: unknown): CharacterProfile {
+  if (!data || typeof data !== "object") {
+    return { ...defaultProfile };
+  }
+
+  const profile = data as Partial<CharacterProfile>;
+
+  return {
+    nickname: typeof profile.nickname === "string" ? profile.nickname : defaultProfile.nickname,
+    role: typeof profile.role === "string" ? profile.role : defaultProfile.role,
+    company_profile: typeof profile.company_profile === "string" ? profile.company_profile : defaultProfile.company_profile,
+    extra_info: typeof profile.extra_info === "string" ? profile.extra_info : defaultProfile.extra_info,
+    language_style: typeof profile.language_style === "string" ? profile.language_style : defaultProfile.language_style,
+    transition_script_enabled: profile.transition_script_enabled === 0 ? 0 : 1,
+    followup_enabled: profile.followup_enabled === 0 ? 0 : 1,
+    agent_mode: typeof profile.agent_mode === "string" ? profile.agent_mode : defaultProfile.agent_mode,
+    query_clarification_enabled: profile.query_clarification_enabled === 0 ? 0 : 1,
+    task_reconfirmation_enabled: profile.task_reconfirmation_enabled === 1 ? 1 : 0,
+  };
+}
+
 export default function PersonaPage() {
-  const [profile, setProfile] = useState<CharacterProfile>(
-    () => getCached<CharacterProfile>("character_profile") || defaultProfile
+  const [profiles, setProfiles] = useState<LoadedProfile[]>(
+    () => getCachedProfiles()
   );
-  const [configId, setConfigId] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const hasData = useRef(!!getCached("character_profile"));
+  const [activeProfileKey, setActiveProfileKey] = useState<string | null>(
+    () => getPreferredProfileKey(getCachedProfiles(), getCached<string>("character_profiles_active_key"))
+  );
+  const [savedProfileKey, setSavedProfileKey] = useState<string | null>(null);
+  const [savingProfileKey, setSavingProfileKey] = useState<string | null>(null);
+  const hasData = useRef(getCachedProfiles().length > 0);
   const [loading, setLoading] = useState(!hasData.current);
   const [connected, setConnected] = useState(hasData.current);
   const [error, setError] = useState<string | null>(null);
-  const [source, setSource] = useState<string>("");
+  const [source, setSource] = useState<string>("moduledata/module_robot_character_profile");
   const [expandedSections, setExpandedSections] = useState({
     basic: true,
     behavior: true,
   });
+
+  const activeProfile = profiles.find((profile) => profile.profileKey === activeProfileKey);
+  const profile = activeProfile?.data || defaultProfile;
+  const realProfilesCount = profiles.filter((profile) => !profile.isVirtual).length;
+
+  useEffect(() => {
+    if (activeProfileKey) {
+      setCached("character_profiles_active_key", activeProfileKey);
+    }
+  }, [activeProfileKey]);
 
   // Load from module_robot_character_profile
   useEffect(() => {
@@ -71,15 +182,15 @@ export default function PersonaPage() {
       try {
         const res = await getModuleConfigs("module_robot_character_profile");
         setConnected(true);
-        if (res.configs && res.configs.length > 0) {
-          const cfg = res.configs[0];
-          setConfigId(cfg.configId);
-          const data = cfg.data as CharacterProfile;
-          setProfile(data);
-          setCached("character_profile", data);
-          setSource("moduledata/" + cfg.configId);
-          hasData.current = true;
+        const loadedProfiles = normalizeLoadedProfiles(Array.isArray(res.configs) ? res.configs : []);
+        setProfiles(loadedProfiles);
+        setCached("character_profiles", loadedProfiles);
+        if (loadedProfiles.length > 0) {
+          setActiveProfileKey((prev) => getPreferredProfileKey(loadedProfiles, prev || getCached<string>("character_profiles_active_key")));
+        } else {
+          setActiveProfileKey(null);
         }
+        hasData.current = true;
       } catch (err) {
         if (!hasData.current) {
           setConnected(false);
@@ -93,42 +204,79 @@ export default function PersonaPage() {
   }, []);
 
   const handleSave = async () => {
-    if (!configId) {
-      setError("No se encontro el configId del perfil");
+    if (!activeProfile) {
+      setError("No se encontro el perfil seleccionado");
       return;
     }
-    setSaving(true);
+    if (activeProfile.isVirtual) {
+      setError("Nova default es una plantilla. Selecciona un perfil real para guardarlo en el robot.");
+      return;
+    }
+    if (!activeProfile.configId) {
+      setError("No se encontro un configId real para guardar esta personalidad");
+      return;
+    }
+    setSavingProfileKey(activeProfile.profileKey);
     setError(null);
     try {
-      await updateModuleConfig("module_robot_character_profile", configId, profile);
-      setCached("character_profile", profile);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
+      await updateModuleConfig("module_robot_character_profile", activeProfile.configId, activeProfile.data);
+      setProfiles((prev) => {
+        const next = prev.map((profile) =>
+          profile.profileKey === activeProfile.profileKey ? { ...profile, dirty: false } : profile
+        );
+        setCached("character_profiles", next);
+        return next;
+      });
+      setSavedProfileKey(activeProfile.profileKey);
+      setTimeout(() => setSavedProfileKey(null), 2000);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al guardar");
     } finally {
-      setSaving(false);
+      setSavingProfileKey(null);
     }
   };
 
-  const handleReset = () => setProfile(defaultProfile);
+  const handleReset = () => {
+    if (activeProfile) {
+      setProfiles((prev) => {
+        const next = prev.map((profile) =>
+          profile.profileKey === activeProfile.profileKey
+            ? { ...profile, data: { ...defaultProfile }, dirty: true }
+            : profile
+        );
+        setCached("character_profiles", next);
+        return next;
+      });
+      setSavedProfileKey(null);
+    }
+  };
 
   const update = <K extends keyof CharacterProfile>(key: K, value: CharacterProfile[K]) => {
-    setProfile((prev) => ({ ...prev, [key]: value }));
-    setSaved(false);
+    if (activeProfile) {
+      setProfiles((prev) => {
+        const next = prev.map((profile) =>
+          profile.profileKey === activeProfile.profileKey ? { ...profile, data: { ...profile.data, [key]: value }, dirty: true } : profile
+        );
+        setCached("character_profiles", next);
+        return next;
+      });
+      setSavedProfileKey(null);
+    }
   };
 
   const getStyles = (): string[] => {
-    if (!profile.language_style) return [];
-    return profile.language_style.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    if (!activeProfile) return [];
+    return activeProfile.data.language_style.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   };
 
   const toggleStyle = (style: string) => {
-    const current = getStyles();
-    const newStyles = current.includes(style)
-      ? current.filter((s) => s !== style)
-      : [...current, style];
-    update("language_style", newStyles.join(","));
+    if (activeProfile) {
+      const current = getStyles();
+      const newStyles = current.includes(style)
+        ? current.filter((s) => s !== style)
+        : [...current, style];
+      update("language_style", newStyles.join(","));
+    }
   };
 
   const toggleSection = (section: keyof typeof expandedSections) => {
@@ -170,14 +318,14 @@ export default function PersonaPage() {
           </button>
           <button
             onClick={handleSave}
-            disabled={saving || !connected || !configId}
+            disabled={!!savingProfileKey || !connected || !activeProfile || activeProfile.isVirtual}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-sm transition-colors ${
-              saved
+              savedProfileKey === activeProfileKey
                 ? "bg-green-600 text-white"
                 : "bg-pink-600 text-white hover:bg-pink-700"
             } disabled:opacity-50`}
           >
-            <Save size={14} /> {saving ? "Guardando..." : saved ? "Guardado!" : "Guardar en Robot"}
+            <Save size={14} /> {savingProfileKey === activeProfileKey ? "Guardando..." : savedProfileKey === activeProfileKey ? "Guardado!" : "Guardar en Robot"}
           </button>
         </div>
       </div>
@@ -192,6 +340,43 @@ export default function PersonaPage() {
         </div>
       )}
 
+      {profiles.length > 0 && (
+        <div className="glass-panel rounded-xl mb-4 p-4">
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+            <div>
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5 block">
+                Perfil de personalidad
+              </label>
+              <select
+                className="input-field"
+                value={activeProfileKey || ""}
+                onChange={(e) => setActiveProfileKey(e.target.value || null)}
+              >
+                {profiles.map((cfg) => (
+                  <option key={cfg.profileKey} value={cfg.profileKey}>
+                    {cfg.isVirtual
+                      ? "Nova · default"
+                      : (cfg.data.nickname || "Sin nombre") + " · " + cfg.configId + (cfg.fileName ? " · " + cfg.fileName : "")}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="text-xs text-slate-400 md:text-right">
+              {realProfilesCount} personalidade{realProfilesCount !== 1 ? "s" : ""} real{realProfilesCount !== 1 ? "es" : ""} en module_data
+            </p>
+          </div>
+        </div>
+      )}
+
+      {profiles.length === 0 && (
+        <div className="glass-panel rounded-xl p-12 text-center mb-4">
+          <Bot size={40} className="mx-auto text-slate-300 dark:text-slate-600 mb-3" />
+          <p className="text-slate-500 dark:text-slate-400 text-sm">
+            No se encontraron perfiles en `module_robot_character_profile`.
+          </p>
+        </div>
+      )}
+
       {/* Basic Information */}
       <CollapsibleSection
         title="Informacion Basica"
@@ -201,12 +386,13 @@ export default function PersonaPage() {
         <Field
           label="Nombre del Robot (nickname)"
           hint="Nombre publico del robot, recomendado corto y memorable."
-          charCount={profile.nickname?.length || 0}
+          charCount={activeProfile?.data.nickname?.length || 0}
           maxChars={30}
         >
           <input
             className="input-field"
-            value={profile.nickname || ""}
+            value={activeProfile?.data.nickname || ""}
+            disabled={!activeProfile}
             onChange={(e) => update("nickname", e.target.value.slice(0, 30))}
             placeholder="Ej: ROBBIE, Nova, Luna..."
           />
@@ -215,13 +401,14 @@ export default function PersonaPage() {
         <Field
           label="Identidad / Rol (role)"
           hint="Descripcion de lo que hace el robot y que rol cumple. Se envia al agente como parte de la persona."
-          charCount={profile.role?.length || 0}
+          charCount={activeProfile?.data.role?.length || 0}
           maxChars={2000}
         >
           <textarea
             className="input-field"
             rows={3}
-            value={profile.role || ""}
+            value={activeProfile?.data.role || ""}
+            disabled={!activeProfile}
             onChange={(e) => update("role", e.target.value.slice(0, 2000))}
             placeholder="Describe el rol y proposito del robot..."
           />
@@ -230,13 +417,14 @@ export default function PersonaPage() {
         <Field
           label="Perfil de Empresa (company_profile)"
           hint="Informacion sobre la empresa o lugar donde opera el robot. Se usa para responder 'quienes son' o 'cuentame de ustedes'."
-          charCount={profile.company_profile?.length || 0}
+          charCount={activeProfile?.data.company_profile?.length || 0}
           maxChars={900}
         >
           <textarea
             className="input-field"
             rows={4}
-            value={profile.company_profile || ""}
+            value={activeProfile?.data.company_profile || ""}
+            disabled={!activeProfile}
             onChange={(e) => update("company_profile", e.target.value.slice(0, 900))}
             placeholder="Describe la empresa o venue que el robot representa..."
           />
@@ -245,13 +433,14 @@ export default function PersonaPage() {
         <Field
           label="Informacion Adicional (extra_info)"
           hint="Conocimiento complementario importante para dar mejores respuestas (horarios, ubicaciones, reglas, etc)."
-          charCount={profile.extra_info?.length || 0}
+          charCount={activeProfile?.data.extra_info?.length || 0}
           maxChars={8000}
         >
           <textarea
             className="input-field"
             rows={4}
-            value={profile.extra_info || ""}
+            value={activeProfile?.data.extra_info || ""}
+            disabled={!activeProfile}
             onChange={(e) => update("extra_info", e.target.value.slice(0, 8000))}
             placeholder="Informacion extra relevante..."
           />
@@ -263,7 +452,8 @@ export default function PersonaPage() {
         >
           <select
             className="input-field"
-            value={profile.agent_mode || "turbo"}
+            value={activeProfile?.data.agent_mode || "turbo"}
+            disabled={!activeProfile}
             onChange={(e) => update("agent_mode", e.target.value)}
           >
             {AGENT_MODES.map((m) => (
@@ -288,18 +478,19 @@ export default function PersonaPage() {
               <button
                 key={style.value}
                 onClick={() => toggleStyle(style.value)}
+                disabled={!activeProfile}
                 className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
                   getStyles().includes(style.value)
                     ? "bg-pink-600 text-white"
                     : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
-                }`}
+                } disabled:opacity-50`}
               >
                 {style.label}
               </button>
             ))}
           </div>
           <p className="text-xs text-slate-400 mt-2 font-mono">
-            {profile.language_style || "(sin estilos)"}
+            {activeProfile?.data.language_style || "(sin estilos)"}
           </p>
         </Field>
 
